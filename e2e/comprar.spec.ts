@@ -65,7 +65,7 @@ test.describe("Pagamento (/comprar/[compra])", () => {
     await expect(
       page.getByRole("button", { name: "Pagar com cartão em até 3x" }),
     ).toBeVisible();
-    await expect(page.getByText("A Ecoa não guarda o CPF.")).toBeVisible();
+    await expect(page.getByText(/A Ecoa não guarda o CPF\./)).toBeVisible();
   });
 
   test("pix: QR, Copiar código Pix e Prefiro cartão", async ({ page }) => {

@@ -37,13 +37,32 @@ export function baseDaApi(modo: EnvPagamento["modo"]) {
     : "https://api-sandbox.asaas.com/v3";
 }
 
-/** Página do Checkout para o comprador (a resposta da criação pode trazer `link` nulo). */
+/**
+ * Página do Checkout para o comprador. Vale o `link` da resposta da criação (no sandbox ele tem
+ * outro formato, conferido em 30/11); este é o da documentação, para quando o `link` vier nulo.
+ */
 export function linkDoCheckout(modo: EnvPagamento["modo"], id: string) {
   const host = modo === "producao" ? "asaas.com" : "sandbox.asaas.com";
   return `https://${host}/checkoutSession/show?id=${encodeURIComponent(id)}`;
 }
 
+/** Só aceita link do Asaas (nunca redireciona para outro domínio vindo da resposta). */
+export function linkSeguro(
+  modo: EnvPagamento["modo"],
+  id: string,
+  link: string | null | undefined,
+) {
+  if (link && /^https:\/\/(sandbox\.)?asaas\.com\//.test(link)) return link;
+  return linkDoCheckout(modo, id);
+}
+
 const idEsquema = z.object({ id: z.string().min(1).max(100) }).loose();
+const checkoutEsquema = z
+  .object({
+    id: z.string().min(1).max(100),
+    link: z.string().max(500).nullish(),
+  })
+  .loose();
 
 const pagamentoEsquema = z
   .object({
@@ -54,6 +73,7 @@ const pagamentoEsquema = z
     originalValue: z.number().nullish(),
     interestValue: z.number().nullish(),
     externalReference: z.string().nullish(),
+    customer: z.string().nullish(),
     checkoutSession: z.string().nullish(),
     installment: z.string().nullish(),
     deleted: z.boolean().nullish(),
@@ -81,7 +101,7 @@ export function criarClienteAsaas(
 
   /** A única porta para a API. Qualquer erro sai como ErroAsaas, sem corpo. */
   async function chamar<T>(
-    metodo: "GET" | "POST" | "DELETE",
+    metodo: "GET" | "POST" | "PUT" | "DELETE",
     caminho: string,
     esquema: z.ZodType<T>,
     corpo?: unknown,
@@ -169,19 +189,26 @@ export function criarClienteAsaas(
       await chamar("DELETE", `/payments/${q(id)}`, z.unknown());
     },
 
+    /** Checkout sem cliente prévio: o comprador preenche os dados na página do Asaas (T61). */
     async criarCheckout(p: {
       compra: string;
-      cliente: string;
       valorCentavos: number;
       urlVolta: string;
-    }): Promise<string> {
+    }): Promise<{ id: string; link: string }> {
       const r = await chamar(
         "POST",
         "/checkouts",
-        idEsquema,
+        checkoutEsquema,
         corpoDoCheckout(p),
       );
-      return r.id;
+      return { id: r.id, link: linkSeguro(env.modo, r.id, r.link) };
+    },
+
+    /** Desliga e-mail e SMS do Asaas para o cliente criado pelo Checkout (T61). */
+    async desligarNotificacoes(cliente: string): Promise<void> {
+      await chamar("PUT", `/customers/${q(cliente)}`, z.unknown(), {
+        notificationDisabled: true,
+      });
     },
 
     async cancelarCheckout(id: string): Promise<void> {
@@ -217,10 +244,12 @@ export function criarClienteAsaas(
   };
 }
 
-/** Corpo do POST /checkouts: só cartão, à vista ou em até 3x sem juros (P84). */
+/**
+ * Corpo do POST /checkouts: só cartão, à vista ou em até 3x sem juros (P84). Sem `customer` nem
+ * `customerData`: os dois exigem telefone e endereço completo (T61).
+ */
 export function corpoDoCheckout(p: {
   compra: string;
-  cliente: string;
   valorCentavos: number;
   urlVolta: string;
 }) {
@@ -230,7 +259,6 @@ export function corpoDoCheckout(p: {
     installment: { maxInstallmentCount: MAX_PARCELAS_CARTAO },
     minutesToExpire: MINUTOS_CHECKOUT,
     externalReference: p.compra,
-    customer: p.cliente,
     callback: {
       successUrl: p.urlVolta,
       cancelUrl: p.urlVolta,

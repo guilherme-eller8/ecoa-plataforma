@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { HORAS_VALIDADE_PIX, MINUTOS_CHECKOUT } from "@/lib/config";
 import { codigoDoErro, fraseDoErro } from "@/lib/erros-banco";
-import { ErroAsaas, linkDoCheckout } from "@/lib/pagamento/asaas";
+import { ErroAsaas } from "@/lib/pagamento/asaas";
 import { pagamentoReal, type Pagamento } from "@/lib/pagamento/dependencias";
 import { ehDono } from "@/lib/pagamento/dono";
 import {
@@ -156,30 +156,23 @@ export async function gerarPix(
 }
 
 /**
- * Cartão no Checkout do Asaas (CUJ 2), até 3x sem juros. Vindo do Pix (*Prefiro cartão*), usa o
- * cliente já criado e cancela o Pix (que continua ligado à compra por payment_attempts).
+ * Cartão no Checkout do Asaas (CUJ 2), até 3x sem juros. Sem nome nem CPF na Ecoa: o comprador
+ * preenche os dados na página do Asaas, que exige telefone e endereço (T61). Um Checkout ainda
+ * ativo é cancelado e trocado por um novo (o link da resposta é o único confiável). Vindo do Pix
+ * (*Prefiro cartão*), o Pix é cancelado e continua ligado à compra por payment_attempts.
  */
-export async function pagarComCartao(
-  compraId: string,
-  _anterior: Resultado | null,
-  dados: FormData,
-): Promise<Resultado> {
+export async function pagarComCartao(compraId: string): Promise<Resultado> {
   const ctx = await daCompra(compraId);
   if (!ctx) return ERRO;
   const { compra, p } = ctx;
-  const temNome = String(dados.get("nome") ?? "").trim() !== "";
-  let entrada: { nome: string; cpf: string } | null = null;
-  if (temNome || !compra.asaas_cliente_id) {
-    const r = nomeECpf(dados);
-    if ("ok" in r) return r;
-    entrada = r;
-  }
   if (compra.estado !== "criado" && compra.estado !== "recusado") {
     refresh();
     return { ok: true, mensagem: "" };
   }
-  if (compra.asaas_checkout_id && ativo(compra.asaas_checkout_expira_em, 5))
-    redirect(linkDoCheckout(p.env.modo, compra.asaas_checkout_id));
+  if (compra.asaas_checkout_id && ativo(compra.asaas_checkout_expira_em))
+    await p.asaas
+      .cancelarCheckout(compra.asaas_checkout_id)
+      .catch((e) => logar("cancelar checkout", compra.id, e));
   if (compra.asaas_pix_id && ativo(compra.asaas_pix_expira_em))
     await p.asaas
       .cancelarPix(compra.asaas_pix_id)
@@ -188,32 +181,32 @@ export async function pagarComCartao(
   const teto = await podeCobrar(ctx);
   if (teto) return teto;
 
-  let checkout: string;
+  let link: string;
   try {
-    const clienteId = await cliente(ctx, entrada);
     const { urlDoApp } = await import("@/lib/env-servidor");
-    checkout = await p.asaas.criarCheckout({
+    const checkout = await p.asaas.criarCheckout({
       compra: compra.id,
-      cliente: clienteId,
       valorCentavos: compra.valor_centavos,
       urlVolta: `${urlDoApp()}/comprar/${compra.id}`,
     });
     await p.deps.banco.rpc("compra_guardar_tentativa", {
       p_compra: compra.id,
       p_tipo: "checkout",
-      p_asaas_id: checkout,
-      p_cliente: clienteId,
+      p_asaas_id: checkout.id,
+      p_cliente: null,
       p_expira_em: new Date(
         Date.now() + MINUTOS_CHECKOUT * 60_000,
       ).toISOString(),
     });
+    link = checkout.link;
   } catch (e) {
     logar("checkout", compra.id, e);
-    return e instanceof ErroAsaas && e.status === 400 && entrada
-      ? { ok: false, mensagem: "Confira o CPF." }
-      : { ok: false, mensagem: "Não deu para abrir o cartão. Tente de novo." };
+    return {
+      ok: false,
+      mensagem: "Não deu para abrir o cartão. Tente de novo.",
+    };
   }
-  redirect(linkDoCheckout(p.env.modo, checkout));
+  redirect(link);
 }
 
 /**

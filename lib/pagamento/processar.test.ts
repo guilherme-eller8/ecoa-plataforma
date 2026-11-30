@@ -68,6 +68,7 @@ let falharEmail: boolean;
 let falharAlerta: boolean;
 let conta: "normal" | "recusada";
 let cancelados: string[];
+let silenciados: string[];
 
 function deps(ambiente: "sandbox" | "producao" = "sandbox"): Dependencias {
   return {
@@ -87,6 +88,9 @@ function deps(ambiente: "sandbox" | "producao" = "sandbox"): Dependencias {
       },
       async cancelarPix(id) {
         cancelados.push(id);
+      },
+      async desligarNotificacoes(cliente) {
+        silenciados.push(cliente);
       },
     },
     contaParaEmail: async (email) => {
@@ -192,6 +196,7 @@ beforeEach(() => {
   falharAlerta = false;
   conta = "normal";
   cancelados = [];
+  silenciados = [];
 });
 
 describe("aprovar", () => {
@@ -395,6 +400,31 @@ describe("acesso e alertas que não saíram", () => {
     await cuidarDaCompra(c, deps());
     e = await estado(c);
     expect(e.alertas_enviados).toEqual(["contestacao"]);
+  });
+});
+
+describe("cliente criado pelo Checkout (T61)", () => {
+  it("desliga as notificações do cliente do pagamento do Checkout", async () => {
+    const c = await novaCompra("silencio@exemplo.com");
+    await tentativa(c, "checkout", "chk_s");
+    const p = pix(c, "CONFIRMED", {
+      billingType: "CREDIT_CARD",
+      checkoutSession: "chk_s",
+      customer: "cus_do_checkout",
+    });
+    await processarPagamento(p.id, {}, deps());
+    expect(silenciados).toEqual(["cus_do_checkout"]);
+    expect((await estado(c)).estado).toBe("aprovado");
+  });
+
+  it("Pix (sem Checkout) não mexe no cliente", async () => {
+    const c = await novaCompra("pixsilencio@exemplo.com");
+    await processarPagamento(
+      pix(c, "CONFIRMED", { customer: "cus_pix" }).id,
+      {},
+      deps(),
+    );
+    expect(silenciados).toEqual([]);
   });
 });
 

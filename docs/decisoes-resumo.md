@@ -88,7 +88,7 @@ Decisão nova aprovada: entra no fim da tabela em `docs/decisoes.md` **e** ganha
 - **P80** Gravar conversa: perguntas em tópicos por fase da vida; até 8 abertas, acima disso fechadas; uma pergunta por gravação.
 - **P81** Convite pelo nome: link pelo WhatsApp; o convidado define o próprio e-mail; vale o primeiro; só o mesmo aparelho corrige (3x); responsável avisado antes do acesso.
 - **P82** Convite aceito cai em Boas-vindas: *Gravar uma conversa* (principal) e *Deixar sua mensagem sem que {autor} saiba* (`/m`).
-- **P83** Compra pelo Asaas: `/comprar` (e-mail) → `/comprar/{compra}` com nome e CPF; Pix na página (principal), cartão no Checkout do Asaas; nome e CPF não ficam na Ecoa; compra presa ao aparelho.
+- **P83** (nome e CPF só no Pix → T61) Compra pelo Asaas: `/comprar` (e-mail) → `/comprar/{compra}` com nome e CPF; Pix na página (principal), cartão no Checkout do Asaas; nome e CPF não ficam na Ecoa; compra presa ao aparelho.
 - **P84** Cartão em até 3x sem juros; sem 4x a 12x.
 
 ## Técnicas
@@ -152,4 +152,5 @@ Decisão nova aprovada: entra no fim da tabela em `docs/decisoes.md` **e** ganha
 - **T57** Preview da Vercel não atende `/api/inngest` (404): nunca vira o app de produção no Inngest; repetição do Resend não é falha.
 - ~~**T58**~~ → T60. `payments` só pela chave secreta; estado sempre da API do Mercado Pago; aviso, volta e conferência de 30 min na mesma função; 1 livro por compra; alerta 1 vez; produção em modo de teste até o CNPJ.
 - **T59** `book_invites` com `nome`, `email_trocas`, `email_definido_em`, `dono_hash`; e-mail opcional até definido; `definir_e_aceitar_convite` atômica; `aceitar_convite` com `is distinct from`.
-- **T60** Asaas: estado sempre da API; aviso por `asaas-access-token` e 200 sempre (fila pausa em 15 falhas); conferência de 10 min; `payment_attempts` + `externalReference` ligam pagamento à compra; alerta marcado só depois de enviado; `ambiente` e e-mails de teste no sandbox; clientes sem notificação do Asaas.
+- **T60** (cliente do cartão e notificações → T61) Asaas: estado sempre da API; aviso por `asaas-access-token` e 200 sempre (fila pausa em 15 falhas); conferência de 10 min; `payment_attempts` + `externalReference` ligam pagamento à compra; alerta marcado só depois de enviado; `ambiente` e e-mails de teste no sandbox; clientes sem notificação do Asaas.
+- **T61** Cartão sem cliente prévio: o comprador preenche os dados no Checkout do Asaas; nome e CPF na Ecoa só para o Pix; notificações do cliente do Checkout desligadas no 1º pagamento; vale o `link` da resposta.
