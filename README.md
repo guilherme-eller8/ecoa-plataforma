@@ -27,12 +27,11 @@ O livro de demonstração usa as gravações reais de Marcelo Eller, pai do auto
 
 | O que ver | Link |
 | --- | --- |
-| A voz pelo QR, como o bisneto vai ouvir | _link em breve_ |
-| Uma história compartilhada no grupo da família (texto e voz) | _link em breve_ |
-| Deixar uma mensagem para o livro (o autor não vê antes de imprimir) | _link em breve_ |
-| Página de amostra do livro (PDF da gráfica) | _link em breve_ |
+| A voz pelo QR impresso: a história "Um ano muito abençoado em Belo Horizonte" (1980), contada pelo Marcelo | [ouvir.ecoa-memorias.com.br/YSURRRPY](https://ouvir.ecoa-memorias.com.br/YSURRRPY) |
 
-Criar um livro exige a compra do plano (Pix ou cartão). Por isso, o caminho completo do responsável aparece no vídeo.
+O vídeo mostra a mesma história no app: o texto escrito pela IA e as perguntas que ela devolve à família ("Para a próxima conversa") quando falta um dado, em vez de inventar.
+
+Criar um livro exige a compra do plano (Pix ou cartão). Por isso, o caminho completo do responsável aparece no vídeo, com telas de dados de exemplo.
 
 ## Como a IA funciona
 
