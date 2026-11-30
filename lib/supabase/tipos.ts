@@ -1471,6 +1471,49 @@ export type Database = {
         };
         Relationships: [];
       };
+      payments: {
+        Row: {
+          acesso_enviado_em: string | null;
+          acesso_tentativas: number;
+          alertas: string[];
+          alertas_enviados: string[];
+          ambiente: "sandbox" | "producao";
+          aprovado_em: string | null;
+          asaas_checkout_expira_em: string | null;
+          asaas_checkout_id: string | null;
+          asaas_cliente_id: string | null;
+          asaas_pix_expira_em: string | null;
+          asaas_pix_id: string | null;
+          asaas_ref: string | null;
+          atualizado_em: string;
+          book_id: string | null;
+          consultado_em: string | null;
+          criado_em: string;
+          dono_hash: string;
+          email: string;
+          estado: Database["public"]["Enums"]["pagamento_estado"];
+          id: string;
+          meio: "pix" | "cartao" | null;
+          parcelas: number | null;
+          tipo: string;
+          valor_centavos: number;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      payment_attempts: {
+        Row: {
+          asaas_id: string;
+          compra_id: string;
+          criado_em: string;
+          expira_em: string;
+          tipo: "pix" | "checkout";
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -2102,8 +2145,88 @@ export type Database = {
           foto_caminho: string | null;
         }[];
       };
+      // Prompt 14, parte 1: compra pelo Asaas (só a chave secreta).
+      compra_criar: {
+        Args: { p_ambiente: string; p_dono_hash: string; p_email: string };
+        Returns: string;
+      };
+      compra_pode_cobrar: { Args: { p_compra: string }; Returns: undefined };
+      compra_guardar_tentativa: {
+        Args: {
+          p_asaas_id: string;
+          p_cliente: string | null;
+          p_compra: string;
+          p_expira_em: string;
+          p_tipo: "pix" | "checkout";
+        };
+        Returns: undefined;
+      };
+      compra_pode_consultar: {
+        Args: { p_compra: string; p_segundos: number };
+        Returns: boolean;
+      };
+      compra_registrar: {
+        Args: {
+          p_acao: "aprovar" | "pendente" | "recusado" | "estorno" | "reter";
+          p_alerta?: string | null;
+          p_compra: string;
+          p_meio: string | null;
+          p_parcelas: number | null;
+          p_ref: string;
+          p_responsavel: string | null;
+          p_valor_centavos: number | null;
+        };
+        Returns: {
+          alerta: string | null;
+          book_id: string | null;
+          novo: boolean;
+        }[];
+      };
+      compra_marcar_alerta: {
+        Args: { p_alerta: string; p_compra: string };
+        Returns: undefined;
+      };
+      compra_tentar_acesso: {
+        Args: { p_compra: string };
+        Returns: { alerta: string | null; pode: boolean }[];
+      };
+      compra_marcar_acesso: { Args: { p_compra: string }; Returns: undefined };
+      admin_listar_compras: {
+        Args: never;
+        Returns: {
+          acesso_enviado_em: string | null;
+          acesso_tentativas: number;
+          alertas: string[];
+          alertas_enviados: string[];
+          ambiente: string;
+          asaas_id: string | null;
+          book_id: string | null;
+          criado_em: string;
+          email: string;
+          estado: Database["public"]["Enums"]["pagamento_estado"];
+          id: string;
+          meio: string | null;
+          parcelas: number | null;
+          valor_centavos: number;
+        }[];
+      };
+      compras_para_conferir: {
+        Args: { p_ambiente: string };
+        Returns: {
+          estado: Database["public"]["Enums"]["pagamento_estado"];
+          id: string;
+        }[];
+      };
+      servico_apagar_compras_vencidas: { Args: never; Returns: number };
     };
     Enums: {
+      pagamento_estado:
+        | "criado"
+        | "pendente"
+        | "aprovado"
+        | "recusado"
+        | "retido"
+        | "estornado";
       glossario_estado: "sugerido" | "aceito" | "recusado";
       glossario_tipo: "pessoa" | "lugar";
       story_estado:

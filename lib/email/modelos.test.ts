@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   emailAcesso,
+  emailAlertaCompra,
   emailConvite,
   emailConviteDefinido,
   emailResumo,
@@ -151,5 +152,20 @@ describe("emailConviteDefinido", () => {
       urlPessoas: "u",
     });
     expect(e.html).not.toContain("<b>");
+  });
+});
+
+describe("emailAlertaCompra", () => {
+  it("leva só a referência e o alerta, nunca dado do comprador", () => {
+    const e = emailAlertaCompra({
+      referencia: "1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed",
+      alerta: "pagamento_duplicado",
+      frase: "Segundo pagamento confirmado na mesma compra. Estorne no Asaas.",
+      urlAdmin: "https://app/admin",
+    });
+    expect(e.assunto).toContain("pagamento_duplicado");
+    expect(e.texto).toContain("1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed");
+    expect(e.html).toContain('href="https://app/admin"');
+    expect(e.texto).not.toContain("@");
   });
 });

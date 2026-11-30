@@ -25,8 +25,14 @@ export function decidirRota(
   return null;
 }
 
-// Páginas com token na URL (prompt 11, T47): sem cache, sem índice e sem Referer.
-const PRIVADAS = [/^\/convite\//, /^\/o\//, /^\/resumo\/sair\//];
+// Páginas com token na URL (prompt 11, T47): sem cache, sem índice e sem Referer. A compra
+// (prompt 14, P83) também: o id dela abre o estado do pagamento.
+const PRIVADAS = [
+  /^\/convite\//,
+  /^\/o\//,
+  /^\/resumo\/sair\//,
+  /^\/comprar\/[^/]+/,
+];
 
 export function ehPaginaComToken(caminho: string): boolean {
   return PRIVADAS.some((r) => r.test(caminho));

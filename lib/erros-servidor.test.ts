@@ -13,6 +13,8 @@ describe("rotaSegura", () => {
       "/livro/[id]/historias/[historiaId]",
     );
     expect(rotaSegura("/app/api/inngest/route")).toBe("/api/inngest");
+    expect(rotaSegura("/app/api/asaas/route")).toBe("/api/asaas");
+    expect(rotaSegura("/app/comprar/[compra]/page")).toBe("/comprar/[compra]");
   });
   it("aceita grupo de rotas", () => {
     expect(rotaSegura("/app/(dev)/styleguide/[tela]/page")).toBe(

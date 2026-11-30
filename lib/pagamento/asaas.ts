@@ -1,0 +1,241 @@
+// Cliente do Asaas (T60): fetch com zod, sem SDK. Campos conferidos em docs.asaas.com (30/11/2026).
+// Todo erro (HTTP, rede, JSON, zod) vira ErroAsaas { status, codigos }: nunca o corpo, a mensagem
+// do zod nem os parâmetros, porque a resposta de /customers traz nome e CPF.
+import { z } from "zod";
+import { MAX_PARCELAS_CARTAO, MINUTOS_CHECKOUT } from "@/lib/config";
+import type { EnvPagamento } from "./config";
+import { dataDeVencimento, emReais } from "./estado";
+
+const TEMPO_MS = 7_000;
+const DESCRICAO = "Plano anual Ecoa Memórias";
+
+export class ErroAsaas extends Error {
+  readonly status: number;
+  readonly codigos: string[];
+  constructor(status: number, codigos: string[] = []) {
+    super(`asaas ${status}${codigos.length ? ` ${codigos.join(",")}` : ""}`);
+    this.name = "ErroAsaas";
+    this.status = status;
+    // Só o formato de um código (letras, números, _ e .): nunca uma descrição livre.
+    this.codigos = codigos
+      .filter((c) => /^[A-Za-z0-9_.]{1,60}$/.test(c))
+      .slice(0, 5);
+  }
+}
+
+const errosEsquema = z.object({
+  errors: z.array(z.object({ code: z.string() }).loose()),
+});
+
+type Fetch = typeof fetch;
+
+export type ClienteAsaas = ReturnType<typeof criarClienteAsaas>;
+
+export function baseDaApi(modo: EnvPagamento["modo"]) {
+  return modo === "producao"
+    ? "https://api.asaas.com/v3"
+    : "https://api-sandbox.asaas.com/v3";
+}
+
+/** Página do Checkout para o comprador (a resposta da criação pode trazer `link` nulo). */
+export function linkDoCheckout(modo: EnvPagamento["modo"], id: string) {
+  const host = modo === "producao" ? "asaas.com" : "sandbox.asaas.com";
+  return `https://${host}/checkoutSession/show?id=${encodeURIComponent(id)}`;
+}
+
+const idEsquema = z.object({ id: z.string().min(1).max(100) }).loose();
+
+const pagamentoEsquema = z
+  .object({
+    id: z.string(),
+    status: z.string(),
+    billingType: z.string().nullish(),
+    value: z.number(),
+    originalValue: z.number().nullish(),
+    interestValue: z.number().nullish(),
+    externalReference: z.string().nullish(),
+    checkoutSession: z.string().nullish(),
+    installment: z.string().nullish(),
+    deleted: z.boolean().nullish(),
+    refunds: z
+      .array(z.object({ status: z.string().nullish() }).loose())
+      .nullish(),
+  })
+  .loose();
+
+export type Pagamento = z.infer<typeof pagamentoEsquema>;
+
+const listaEsquema = z
+  .object({ data: z.array(pagamentoEsquema), hasMore: z.boolean().nullish() })
+  .loose();
+
+const qrEsquema = z
+  .object({ encodedImage: z.string(), payload: z.string() })
+  .loose();
+
+export function criarClienteAsaas(
+  env: Pick<EnvPagamento, "modo" | "chave">,
+  f: Fetch = fetch,
+) {
+  const base = baseDaApi(env.modo);
+
+  /** A única porta para a API. Qualquer erro sai como ErroAsaas, sem corpo. */
+  async function chamar<T>(
+    metodo: "GET" | "POST" | "DELETE",
+    caminho: string,
+    esquema: z.ZodType<T>,
+    corpo?: unknown,
+  ): Promise<T> {
+    let resposta: Response;
+    try {
+      resposta = await f(`${base}${caminho}`, {
+        method: metodo,
+        headers: {
+          access_token: env.chave,
+          "User-Agent": "ecoa-memorias",
+          ...(corpo === undefined
+            ? {}
+            : { "Content-Type": "application/json" }),
+        },
+        body: corpo === undefined ? undefined : JSON.stringify(corpo),
+        signal: AbortSignal.timeout(TEMPO_MS),
+        cache: "no-store",
+      });
+    } catch (e) {
+      const nome = e instanceof Error ? e.name : "";
+      throw new ErroAsaas(nome === "TimeoutError" ? 504 : 0);
+    }
+    let json: unknown;
+    try {
+      json = await resposta.json();
+    } catch {
+      throw new ErroAsaas(resposta.ok ? 502 : resposta.status);
+    }
+    if (!resposta.ok) {
+      const e = errosEsquema.safeParse(json);
+      throw new ErroAsaas(
+        resposta.status,
+        e.success ? e.data.errors.map((x) => x.code) : [],
+      );
+    }
+    const r = esquema.safeParse(json);
+    if (!r.success) throw new ErroAsaas(502, ["resposta_invalida"]);
+    return r.data;
+  }
+
+  const q = encodeURIComponent;
+
+  return {
+    /** Cliente com as notificações do Asaas desligadas (nem e-mail nem SMS ao comprador). */
+    async criarCliente(p: {
+      nome: string;
+      cpf: string;
+      email: string;
+      compra: string;
+    }): Promise<string> {
+      const r = await chamar("POST", "/customers", idEsquema, {
+        name: p.nome,
+        cpfCnpj: p.cpf,
+        email: p.email,
+        externalReference: p.compra,
+        notificationDisabled: true,
+      });
+      return r.id;
+    },
+
+    async criarPix(p: {
+      cliente: string;
+      compra: string;
+      valorCentavos: number;
+      agora?: Date;
+    }): Promise<string> {
+      const r = await chamar("POST", "/payments", idEsquema, {
+        customer: p.cliente,
+        billingType: "PIX",
+        value: emReais(p.valorCentavos),
+        dueDate: dataDeVencimento(p.agora ?? new Date(), 2),
+        description: DESCRICAO,
+        externalReference: p.compra,
+      });
+      return r.id;
+    },
+
+    async qrDoPix(id: string) {
+      const r = await chamar("GET", `/payments/${q(id)}/pixQrCode`, qrEsquema);
+      return { imagem: r.encodedImage, codigo: r.payload };
+    },
+
+    async cancelarPix(id: string): Promise<void> {
+      await chamar("DELETE", `/payments/${q(id)}`, z.unknown());
+    },
+
+    async criarCheckout(p: {
+      compra: string;
+      cliente: string;
+      valorCentavos: number;
+      urlVolta: string;
+    }): Promise<string> {
+      const r = await chamar(
+        "POST",
+        "/checkouts",
+        idEsquema,
+        corpoDoCheckout(p),
+      );
+      return r.id;
+    },
+
+    async cancelarCheckout(id: string): Promise<void> {
+      await chamar("POST", `/checkouts/${q(id)}/cancel`, z.unknown(), {});
+    },
+
+    async lerPagamento(id: string): Promise<Pagamento> {
+      return chamar("GET", `/payments/${q(id)}`, pagamentoEsquema);
+    },
+
+    async pagamentosDoCheckout(checkout: string): Promise<Pagamento[]> {
+      const r = await chamar(
+        "GET",
+        `/payments?checkoutSession=${q(checkout)}&limit=100`,
+        listaEsquema,
+      );
+      return r.data;
+    },
+
+    async pagamentosDoParcelamento(parcelamento: string): Promise<Pagamento[]> {
+      const r = await chamar(
+        "GET",
+        `/payments?installment=${q(parcelamento)}&limit=100`,
+        listaEsquema,
+      );
+      return r.data;
+    },
+
+    /** Chamada leve diária para a chave não ser desativada por falta de uso. */
+    async manterChaveViva(): Promise<void> {
+      await chamar("GET", "/myAccount/fees/", z.unknown());
+    },
+  };
+}
+
+/** Corpo do POST /checkouts: só cartão, à vista ou em até 3x sem juros (P84). */
+export function corpoDoCheckout(p: {
+  compra: string;
+  cliente: string;
+  valorCentavos: number;
+  urlVolta: string;
+}) {
+  return {
+    billingTypes: ["CREDIT_CARD"],
+    chargeTypes: ["DETACHED", "INSTALLMENT"],
+    installment: { maxInstallmentCount: MAX_PARCELAS_CARTAO },
+    minutesToExpire: MINUTOS_CHECKOUT,
+    externalReference: p.compra,
+    customer: p.cliente,
+    callback: {
+      successUrl: p.urlVolta,
+      cancelUrl: p.urlVolta,
+      expiredUrl: p.urlVolta,
+    },
+    items: [{ name: DESCRICAO, quantity: 1, value: emReais(p.valorCentavos) }],
+  };
+}

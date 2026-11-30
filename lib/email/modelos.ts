@@ -272,3 +272,30 @@ export function emailAlerta({
     texto: `${titulo}\n\n${linhas.join("\n")}\n\nAbrir Evals: ${urlAdmin}\n\nEcoa Memórias`,
   };
 }
+
+/**
+ * Alerta da compra ao admin (T60): só o id da compra (ou do Asaas) e a frase do alerta. Nunca o
+ * e-mail, o nome ou o CPF de quem comprou.
+ */
+export function emailAlertaCompra({
+  referencia,
+  alerta,
+  frase,
+  urlAdmin,
+}: {
+  referencia: string;
+  alerta: string;
+  frase: string;
+  urlAdmin: string;
+}): Email {
+  const assunto = `Ecoa: compra fora do normal (${alerta})`;
+  const linhas = `${frase} Referência: ${referencia}.`;
+  return {
+    assunto,
+    html: moldura("Uma compra precisa de você.", escapar(linhas), {
+      rotulo: "Abrir o admin",
+      url: urlAdmin,
+    }),
+    texto: `Uma compra precisa de você.\n\n${linhas}\n\nAbrir o admin: ${urlAdmin}\n\nEcoa Memórias`,
+  };
+}
