@@ -409,12 +409,44 @@ Exemplos em `lib/exemplos/prompt14.ts` e no styleguide; gate de design nas duas 
 - A chave começa com `$`: no `.env.local`, entre aspas simples.
 - Sem as variáveis, `/comprar` mostra "A compra abre em breve.", e o aviso responde 200 com `erro_servidor`.
 
+## Produção já tem a migration do Mercado Pago (achado em 30/11)
+
+- **O que foi aplicado:** uma sessão de 22/11 construiu a compra pelo Mercado Pago no branch `claude/keen-fermat-lombt6` e aplicou no banco de produção:
+  - `20261130120000_compra_mercado_pago`;
+  - `20261201120000_search_path_constantes_compra`.
+- **Situação:** `payments` existe vazia (0 linhas). O código nunca entrou no `main`.
+- **Sem conflito de número:** a migration do convite pelo nome (`20261202120000`) foi aplicada depois delas.
+
+Para o histórico do repositório voltar a bater com o do banco:
+
+1. **Trazer para o `main`, sem mudar uma vírgula,** as duas migrations e as duas reversões do Mercado Pago, copiadas do branch com `git show claude/keen-fermat-lombt6:<arquivo>`. Elas documentam o que já está aplicado e entram no PGlite dos testes. Nada mais desse branch entra no `main`, nem o `compra-asaas.md` dele (outro rascunho, com números de decisão que hoje são de outras decisões).
+2. **A migration do Asaas ganha o número `20261203120000`** e começa desfazendo o Mercado Pago (bloco "Tira o Mercado Pago" abaixo). Com 0 linhas, nada se perde.
+3. **A reversão do Asaas recria o Mercado Pago** como estava. Assim a cadeia de reversões dos testes (`reverter()`) continua funcionando.
+
 ## SQL de subida
 
-`supabase/migrations/20261130120000_compra_asaas.sql`
+`supabase/migrations/20261203120000_compra_asaas.sql`
 
 ```sql
 -- Compra do plano pelo Asaas (P83, P84, T60).
+
+-- Tira o Mercado Pago (20261130120000 e 20261201120000), aplicado em produção em 22/11 e nunca
+-- usado: payments tem 0 linhas.
+drop function public.compras_para_conferir();
+drop function public.admin_listar_compras();
+drop function public.compra_marcar_acesso(uuid);
+drop function public.compra_registrar(uuid, text, text, integer, text, integer, uuid, text);
+drop function public.compra_guardar_preferencia(uuid, text, text);
+drop function public.compra_criar(text);
+drop function privado.email_canonico(text);
+drop function privado.minutos_compra_aberta();
+drop function privado.max_compras_por_email_dia();
+drop function privado.duracao_plano_meses();
+drop function privado.preco_plano_centavos();
+drop table public.payments;
+drop type public.pagamento_estado;
+
+-- Daqui para baixo, o Asaas.
 
 create type public.pagamento_estado as enum
   ('criado', 'pendente', 'aprovado', 'recusado', 'retido', 'estornado');
@@ -466,12 +498,12 @@ alter table public.payment_attempts enable row level security;
 revoke all on table public.payments, public.payment_attempts from anon, authenticated;
 
 -- Números de lib/config.ts conferidos no banco.
-create function privado.preco_plano_centavos() returns integer language sql immutable as $$ select 46700 $$;
-create function privado.duracao_plano_meses() returns integer language sql immutable as $$ select 12 $$;
-create function privado.max_compras_por_email_dia() returns integer language sql immutable as $$ select 5 $$;
-create function privado.max_cobrancas_hora() returns integer language sql immutable as $$ select 30 $$;
-create function privado.max_tentativas_acesso() returns integer language sql immutable as $$ select 6 $$;
-create function privado.dias_retencao_compra() returns integer language sql immutable as $$ select 90 $$;
+create function privado.preco_plano_centavos() returns integer language sql immutable set search_path = '' as $$ select 46700 $$;
+create function privado.duracao_plano_meses() returns integer language sql immutable set search_path = '' as $$ select 12 $$;
+create function privado.max_compras_por_email_dia() returns integer language sql immutable set search_path = '' as $$ select 5 $$;
+create function privado.max_cobrancas_hora() returns integer language sql immutable set search_path = '' as $$ select 30 $$;
+create function privado.max_tentativas_acesso() returns integer language sql immutable set search_path = '' as $$ select 6 $$;
+create function privado.dias_retencao_compra() returns integer language sql immutable set search_path = '' as $$ select 90 $$;
 
 -- E-mail para o teto: no Gmail, sem pontos e sem +algo.
 create function privado.email_canonico(p_email text) returns text
@@ -784,7 +816,7 @@ grant execute on function
 
 ## SQL de reversão
 
-`supabase/reversao/20261130120000_compra_asaas.down.sql`
+`supabase/reversao/20261203120000_compra_asaas.down.sql`: os `drop` abaixo e, **no fim do arquivo**, o conteúdo de `20261130120000_compra_mercado_pago.sql` e de `20261201120000_search_path_constantes_compra.sql`, copiados sem mudança. Assim o banco volta ao Mercado Pago, exatamente como estava antes da subida.
 
 ```sql
 drop function public.servico_apagar_compras_vencidas();
@@ -810,7 +842,7 @@ drop table public.payments;
 drop type public.pagamento_estado;
 ```
 
-A reversão apaga o histórico de compras. Antes de reverter em produção, exportar `payments` e `payment_attempts`.
+A reversão apaga o histórico de compras do Asaas. Antes de reverter em produção, exportar `payments` e `payment_attempts`.
 
 ## Testes
 
@@ -1007,9 +1039,10 @@ Facilitaria uma 2ª compra, mas é dado pessoal sem necessidade para a Ecoa. Des
 ## Plano de implementação
 
 1. **Banco.**
+   - Antes de tudo, traga sem mudança do branch `claude/keen-fermat-lombt6` os arquivos `supabase/migrations/20261130120000_compra_mercado_pago.sql`, `supabase/migrations/20261201120000_search_path_constantes_compra.sql` e as duas reversões deles (ver "Produção já tem a migration do Mercado Pago").
    - Create:
-     - `supabase/migrations/20261130120000_compra_asaas.sql`;
-     - `supabase/reversao/20261130120000_compra_asaas.down.sql`;
+     - `supabase/migrations/20261203120000_compra_asaas.sql`;
+     - `supabase/reversao/20261203120000_compra_asaas.down.sql`;
      - `supabase/tests/compra.test.ts`.
    - Modify, juntos (senão o teste fica vermelho):
      - `supabase/tests/rls.test.ts`;
