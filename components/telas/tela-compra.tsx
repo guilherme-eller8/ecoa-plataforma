@@ -2,6 +2,7 @@
 
 // /comprar/{compra} (P83, P84): nome e CPF, Pix na própria página (principal) ou cartão no
 // Checkout do Asaas, e o estado do pagamento. Nome e CPF só passam pela ação do servidor.
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { Aviso } from "@/components/ui/aviso";
 import { Botao } from "@/components/ui/botao";
@@ -85,12 +86,12 @@ export function TelaCompra(props: PropsTelaCompra) {
               titulo="Abra no aparelho onde começou."
               frase="Ou comece de novo."
             >
-              <a
+              <Link
                 href="/comprar"
                 className="font-ui bg-floresta text-papel inline-flex min-h-14 w-full items-center justify-center rounded-full px-7 text-[17px] font-semibold"
               >
                 Começar de novo
-              </a>
+              </Link>
             </Mensagem>
           )}
         </div>
@@ -193,14 +194,19 @@ function Escolher({ preco, gerarPix, pagarComCartao }: PropsTelaCompra) {
   );
 }
 
-function Pix({ qr, pagarComCartao, esperouDemais }: PropsTelaCompra) {
+function Pix({ qr, preco, pagarComCartao, esperouDemais }: PropsTelaCompra) {
   const [rCartao, acaoCartao, indo] = useActionState(
     pagarComCartao ?? (async () => null),
     null,
   );
   return (
     <div className="flex flex-col gap-6">
-      <Titulo>Pague com Pix</Titulo>
+      <div className="flex flex-col gap-3">
+        <Titulo>Pague {preco} com Pix</Titulo>
+        <p className="font-ui text-tinta-2 text-[17px]">
+          No celular, copie o código e cole no app do banco.
+        </p>
+      </div>
       {qr ? (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element -- QR do Asaas em base64 */}
@@ -209,7 +215,7 @@ function Pix({ qr, pagarComCartao, esperouDemais }: PropsTelaCompra) {
             alt="QR do Pix"
             width={240}
             height={240}
-            className="border-linha self-center rounded-2xl border bg-white p-3"
+            className="self-center rounded-2xl bg-white p-3"
           />
           <Copiar
             texto={qr.codigo}

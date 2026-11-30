@@ -47,13 +47,10 @@ describe("páginas com token (prompt 11)", () => {
     "/o/v1_abc",
     "/resumo/sair/m/v1_abc",
     "/comprar/1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed",
-  ])(
-    "%s abre sem login e sai sem cache, índice nem Referer",
-    (caminho) => {
-      expect(decidirRota(caminho, semSessao)).toBeNull();
-      expect(ehPaginaComToken(caminho)).toBe(true);
-    },
-  );
+  ])("%s abre sem login e sai sem cache, índice nem Referer", (caminho) => {
+    expect(decidirRota(caminho, semSessao)).toBeNull();
+    expect(ehPaginaComToken(caminho)).toBe(true);
+  });
   it("/comprar abre sem login e sem os cabeçalhos privados", () => {
     expect(decidirRota("/comprar", semSessao)).toBeNull();
     expect(ehPaginaComToken("/comprar")).toBe(false);

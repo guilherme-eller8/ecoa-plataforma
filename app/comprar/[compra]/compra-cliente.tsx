@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   TelaCompra,
   type PropsTelaCompra,
@@ -23,15 +23,13 @@ type Props = Omit<PropsTelaCompra, "entrarComGoogle" | "esperouDemais"> & {
 export function CompraCliente({ verEstado, ...props }: Props) {
   const router = useRouter();
   const [esperouDemais, setEsperouDemais] = useState(false);
-  const inicio = useRef(Date.now());
 
   useEffect(() => {
     if (!ESPERANDO.includes(props.estado)) return;
-    inicio.current = Date.now();
-    setEsperouDemais(false);
+    const inicio = Date.now();
     let ativo = true;
     const id = window.setInterval(async () => {
-      if (Date.now() - inicio.current > COMPRA_ESPERA_MAX_MIN * 60_000) {
+      if (Date.now() - inicio > COMPRA_ESPERA_MAX_MIN * 60_000) {
         window.clearInterval(id);
         if (ativo) setEsperouDemais(true);
         return;

@@ -38,14 +38,23 @@ async function criarComPix(email: string, ambiente = "sandbox") {
   return id;
 }
 
-type Registro = { book_id: string | null; novo: boolean; alerta: string | null };
+type Registro = {
+  book_id: string | null;
+  novo: boolean;
+  alerta: string | null;
+};
 
 async function registrar(
   compra: string,
   ref: string,
   acao: string,
   responsavel: string | null,
-  extra: { valor?: number; alerta?: string | null; meio?: string; parcelas?: number } = {},
+  extra: {
+    valor?: number;
+    alerta?: string | null;
+    meio?: string;
+    parcelas?: number;
+  } = {},
 ) {
   const [r] = await sql<Registro>(
     `select * from public.compra_registrar($1, $2, $3, $4, $5, $6, $7, $8)`,
@@ -78,7 +87,9 @@ type Compra = {
 };
 
 async function compra(id: string) {
-  const [r] = await sql<Compra>(`select * from public.payments where id = $1`, [id]);
+  const [r] = await sql<Compra>(`select * from public.payments where id = $1`, [
+    id,
+  ]);
   return r;
 }
 
@@ -93,7 +104,10 @@ async function erro(q: string, p: unknown[] = []) {
 
 async function paraConferir(ambiente = "sandbox") {
   return (
-    await sql<{ id: string }>(`select id from public.compras_para_conferir($1)`, [ambiente])
+    await sql<{ id: string }>(
+      `select id from public.compras_para_conferir($1)`,
+      [ambiente],
+    )
   ).map((r) => r.id);
 }
 
@@ -124,7 +138,10 @@ describe("compra_criar", () => {
     expect(c.ambiente).toBe("producao");
     expect(c.dono_hash).toBe(DONO);
     expect(c.valor_centavos).toBe(46700);
-    const [e] = await sql<{ email: string }>(`select email from public.payments where id = $1`, [id]);
+    const [e] = await sql<{ email: string }>(
+      `select email from public.payments where id = $1`,
+      [id],
+    );
     expect(e.email).toBe("ana@exemplo.com");
   });
 
@@ -151,7 +168,9 @@ describe("compra_pode_cobrar", () => {
   it("5 compras sem cobrança não bloqueiam", async () => {
     for (let i = 0; i < 5; i++) await criar("beto@exemplo.com");
     const nova = await criar("beto@exemplo.com");
-    expect(await erro(`select public.compra_pode_cobrar($1)`, [nova])).toBeNull();
+    expect(
+      await erro(`select public.compra_pode_cobrar($1)`, [nova]),
+    ).toBeNull();
   });
 
   it("cobranças de mais de 24 h não contam", async () => {
@@ -160,7 +179,9 @@ describe("compra_pode_cobrar", () => {
       await envelhecer(id, "25 hours");
     }
     const nova = await criar("caio@exemplo.com");
-    expect(await erro(`select public.compra_pode_cobrar($1)`, [nova])).toBeNull();
+    expect(
+      await erro(`select public.compra_pode_cobrar($1)`, [nova]),
+    ).toBeNull();
   });
 
   it("teto global por hora", async () => {
@@ -222,7 +243,10 @@ describe("compra_pode_consultar", () => {
     const id = await criar("consulta@exemplo.com");
     const pode = async () =>
       (
-        await sql<{ v: boolean }>(`select public.compra_pode_consultar($1, 20) as v`, [id])
+        await sql<{ v: boolean }>(
+          `select public.compra_pode_consultar($1, 20) as v`,
+          [id],
+        )
       )[0].v;
     expect(await pode()).toBe(true);
     expect(await pode()).toBe(false);
@@ -286,8 +310,14 @@ describe("aprovar", () => {
     const u = await criarUsuario(db, "valor@exemplo.com");
     const id = await criarComPix("valor@exemplo.com");
     const r = await registrar(id, "pay_v", "aprovar", u, { valor: 100 });
-    expect(r).toEqual({ book_id: null, novo: false, alerta: "valor_diferente" });
-    expect((await registrar(id, "pay_v", "aprovar", u, { valor: 100 })).alerta).toBeNull();
+    expect(r).toEqual({
+      book_id: null,
+      novo: false,
+      alerta: "valor_diferente",
+    });
+    expect(
+      (await registrar(id, "pay_v", "aprovar", u, { valor: 100 })).alerta,
+    ).toBeNull();
     const c = await compra(id);
     expect(c.estado).toBe("retido");
     expect(c.book_id).toBeNull();
@@ -355,7 +385,9 @@ describe("outros estados", () => {
     await registrar(id, "pay_1", "aprovar", u);
     const e = await registrar(id, "pay_2", "estorno", null);
     expect(e.alerta).toBe("estorno_outro_pagamento");
-    const c1 = await registrar(id, "pay_2", "reter", null, { alerta: "contestacao" });
+    const c1 = await registrar(id, "pay_2", "reter", null, {
+      alerta: "contestacao",
+    });
     expect(c1.alerta).toBe("contestacao_outro_pagamento");
     expect((await compra(id)).estado).toBe("aprovado");
   });
@@ -411,7 +443,8 @@ describe("alertas e acesso", () => {
           [id],
         )
       )[0];
-    for (let i = 1; i <= 5; i++) expect(await tentar()).toEqual({ pode: true, alerta: null });
+    for (let i = 1; i <= 5; i++)
+      expect(await tentar()).toEqual({ pode: true, alerta: null });
     expect(await tentar()).toEqual({ pode: true, alerta: "acesso_falhou" });
     expect(await tentar()).toEqual({ pode: false, alerta: null });
     const c = await compra(id);
@@ -456,7 +489,9 @@ describe("compras_para_conferir", () => {
     await envelhecer(velha, "73 hours");
 
     const ids = await paraConferir();
-    expect(ids).toEqual(expect.arrayContaining([pendente, recusado, aprovado, retido]));
+    expect(ids).toEqual(
+      expect.arrayContaining([pendente, recusado, aprovado, retido]),
+    );
     for (const fora of [semCobranca, outroAmbiente, recente, velha]) {
       expect(ids).not.toContain(fora);
     }
@@ -492,11 +527,13 @@ describe("servico_apagar_compras_vencidas", () => {
     const recente = await criarComPix("v5@exemplo.com");
     await envelhecer(recente, "89 days");
 
-    const [r] = await sql<{ n: number }>(`select public.servico_apagar_compras_vencidas() as n`);
-    expect(r.n).toBe(2);
-    const ficaram = (await sql<{ id: string }>(`select id from public.payments`)).map(
-      (x) => x.id,
+    const [r] = await sql<{ n: number }>(
+      `select public.servico_apagar_compras_vencidas() as n`,
     );
+    expect(r.n).toBe(2);
+    const ficaram = (
+      await sql<{ id: string }>(`select id from public.payments`)
+    ).map((x) => x.id);
     expect(ficaram.sort()).toEqual([aprovada, retida, recente].sort());
     const orfas = await sql(
       `select 1 from public.payment_attempts where compra_id = $1`,
