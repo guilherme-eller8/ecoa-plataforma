@@ -5,7 +5,8 @@ import "server-only";
 import { COMPRA_CONSULTA_TELA_S } from "@/lib/config";
 import { ErroAsaas } from "./asaas";
 import { pagamentoReal, type Pagamento } from "./dependencias";
-import { ehDono } from "./dono";
+import { compraDoCookie } from "./dono";
+import { donoConfere } from "./segredos";
 import { estadoDaTela, type EstadoDaTela } from "./estado";
 import { consultarCompra, type Compra } from "./processar";
 
@@ -23,6 +24,8 @@ export const ativo = (expira: string | null, folgaMin = 0) =>
 
 export async function lerTela(compraId: string): Promise<Tela | null> {
   if (!UUID.test(compraId)) return null;
+  // Cookie primeiro: dado do pedido, então nada daqui para baixo roda numa pré-renderização.
+  const doCookie = await compraDoCookie();
   const p = pagamentoReal();
   if (!p) return null;
   let compra = await p.deps.banco.compra(compraId);
@@ -50,7 +53,10 @@ export async function lerTela(compraId: string): Promise<Tela | null> {
     }
   }
 
-  const dono = await ehDono(compra.id, compra.dono_hash);
+  const dono =
+    !!doCookie &&
+    doCookie.compra === compra.id &&
+    donoConfere(doCookie.segredo, compra.dono_hash);
   const pixAtivo = !!compra.asaas_pix_id && ativo(compra.asaas_pix_expira_em);
   const checkoutAtivo =
     !!compra.asaas_checkout_id && ativo(compra.asaas_checkout_expira_em);
