@@ -4,7 +4,8 @@ import "server-only";
 import { urlDoApp } from "@/lib/env-servidor";
 import { clienteAdmin } from "@/lib/supabase/admin";
 import { enviarEmail } from "./enviar";
-import { emailFalha } from "./modelos";
+import { fraseDoAlerta } from "@/lib/pagamento/estado";
+import { emailAlertaCompra, emailFalha } from "./modelos";
 
 /** Chave do Resend: no máximo 1 aviso por livro, admin e hora (uma divisão de 30 não vira 30). */
 export function chaveDoAviso(livro: string, admin: string, agora: Date) {
@@ -44,4 +45,32 @@ export async function avisarAdminsDaFalha(
     if (r.ok) enviados++;
   }
   return enviados;
+}
+
+/**
+ * Alerta da compra (T60): 1 e-mail por admin, com a chave `{chave}:{admin}` (o Resend descarta a
+ * repetição em 24 h). ok só se há admin e todos os envios deram certo; senão, a conferência de
+ * 10 min tenta de novo.
+ */
+export async function avisarAdminsDaCompra(a: {
+  referencia: string;
+  alerta: string;
+  chave: string;
+}): Promise<{ ok: boolean }> {
+  const admins = await adminsParaAvisar();
+  if (admins.length === 0) return { ok: false };
+  const email = emailAlertaCompra({
+    referencia: a.referencia,
+    alerta: a.alerta,
+    frase: fraseDoAlerta(a.alerta),
+    urlAdmin: `${urlDoApp()}/admin`,
+  });
+  let ok = true;
+  for (const u of admins) {
+    const r = await enviarEmail(u.email, email, {
+      idempotencyKey: `${a.chave}:${u.id}`,
+    });
+    if (!r.ok) ok = false;
+  }
+  return { ok };
 }

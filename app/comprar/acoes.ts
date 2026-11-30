@@ -1,0 +1,67 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { MINUTOS_COMPRA_ABERTA } from "@/lib/config";
+import { envPagamento } from "@/lib/env-pagamento";
+import { emailPodeComprar } from "@/lib/pagamento/config";
+import {
+  compraDoCookie,
+  gravarCookieDono,
+  sortearSegredo,
+} from "@/lib/pagamento/dono";
+import { emailDaCompra } from "@/lib/pagamento/estado";
+import { donoConfere } from "@/lib/pagamento/segredos";
+import type { Resultado } from "@/lib/resultado";
+import { clienteAdmin } from "@/lib/supabase/admin";
+
+const FECHADA: Resultado = { ok: false, mensagem: "A compra abre em breve." };
+
+/**
+ * Cria a compra (ou volta para a deste aparelho) e leva a /comprar/{compra} (P83). O e-mail
+ * digitado vira o responsável do livro. Nada fala com o Asaas aqui: nome e CPF vêm no passo
+ * seguinte. Log sem o e-mail.
+ */
+export async function iniciarCompra(
+  _anterior: Resultado | null,
+  dados: FormData,
+): Promise<Resultado> {
+  const env = envPagamento();
+  if (!env) return FECHADA;
+  const email = emailDaCompra(String(dados.get("email") ?? ""));
+  if (!email) return { ok: false, mensagem: "Confira o e-mail." };
+  if (!emailPodeComprar(env, email)) return FECHADA;
+
+  const db = clienteAdmin();
+  // O mesmo aparelho, o mesmo e-mail, compra sem cobrança há menos de 30 min: volta para ela.
+  const doCookie = await compraDoCookie();
+  if (doCookie) {
+    const { data } = await db
+      .from("payments")
+      .select("id, email, estado, dono_hash, criado_em, ambiente")
+      .eq("id", doCookie.compra)
+      .maybeSingle();
+    if (
+      data &&
+      data.email === email &&
+      data.estado === "criado" &&
+      data.ambiente === env.modo &&
+      Date.now() - Date.parse(data.criado_em) <
+        MINUTOS_COMPRA_ABERTA * 60_000 &&
+      donoConfere(doCookie.segredo, data.dono_hash)
+    )
+      redirect(`/comprar/${data.id}`);
+  }
+
+  const { segredo, hash } = sortearSegredo();
+  const { data: compra, error } = await db.rpc("compra_criar", {
+    p_email: email,
+    p_dono_hash: hash,
+    p_ambiente: env.modo,
+  });
+  if (error || !compra) {
+    console.error("[comprar] compra_criar", { codigo: error?.code ?? null });
+    return { ok: false, mensagem: "Não deu certo agora. Tente de novo." };
+  }
+  await gravarCookieDono(compra, segredo);
+  redirect(`/comprar/${compra}`);
+}

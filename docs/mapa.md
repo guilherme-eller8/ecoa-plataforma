@@ -24,6 +24,9 @@ Onde cada coisa mora e os padrões que se repetem. Leia antes de procurar no rep
 | `/livro/[id]/montar` (+ `/capa`, `/conferir`) | Montar o livro em 3 passos: conteúdo, capa, conferir e publicar (prompt 13) | membro (só o responsável publica) |
 | `/livro/[id]/montar/folhear` | Folhear o livro antes de publicar, página a página (P72) | membro |
 | `/livro/[id]/publicado/[versao]` | Versão publicada: prévia página a página e os 2 PDFs | membro |
+| `/comprar` | Compra do plano: e-mail, sugestão de domínio, *Continuar* (P83) | público |
+| `/comprar/[compra]` | Nome e CPF, Pix na página ou cartão no Checkout do Asaas, estado do pagamento; ações só com o cookie do dono (`ecoa_compra`) | público, sem cache nem índice |
+| `/api/asaas` | Aviso (webhook) do Asaas: token `asaas-access-token`, 200 sempre que confere (T60) | Asaas |
 | `/f/[token]` | Link da família (causos, enquete) | sem login |
 | `/m/[token]` | Deixar mensagem para o livro (só escreve; prompt 12) | sem login |
 | `/a/[token]` (+ `/gravar`) | Área do autor | sem login |
@@ -58,6 +61,7 @@ Onde cada coisa mora e os padrões que se repetem. Leia antes de procurar no rep
 - **Inngest só em produção (T57):** `/api/inngest` responde 404 em preview (`inngestAtendeAqui`, `lib/inngest/ambiente.ts`); só há um ambiente no Inngest e o preview não pode virar o app dele. `enviarEmail` devolve `repetido` quando o Resend recusa uma chave de idempotência já usada (`lib/email/repeticao.ts`).
 - **Pôr na tela inicial (P79):** `lib/pwa/instalar.ts` guarda o pedido do Chrome desde o 1º carregamento (importado por `registrar-sw.tsx`); `components/pwa/por-na-tela-inicial.tsx` oferece uma vez por aparelho (botão no Android, caminho do Compartilhar no iPhone). Hoje só na gravação aberta pelo convite (`?bemvindo=1`, vindo de `/livro/[id]/bemvindo`).
 - **Convite pelo nome (P81):** estado da tela em `lib/convite/estado.ts` (puro, testado; o e-mail do convite só sai mascarado); leitura, cookie de dono (`ecoa_convite_{id}`, só o hash no banco) em `lib/convite/servidor.ts`; aviso ao responsável e limpeza de conta sem uso em `lib/convite/aviso.ts`; ações em `app/convite/acoes.ts`. Link de entrada por e-mail em `lib/entrar/link.ts` (usado por `/entrar` e pelo convite).
+- **Compra pelo Asaas (P83, P84, T60):** `lib/pagamento/asaas.ts` é a única porta da API (fetch + zod; todo erro vira `ErroAsaas { status, codigos }`, sem corpo, nome nem CPF); `processar.ts` é a única função de estado (aviso, volta, tela e conferência), com banco e Asaas injetados (`dependencias.ts`, `banco.ts`); `estado.ts` (puras, sem `node:crypto`, usadas pelas telas) e `segredos.ts` (token do aviso e dono da compra, tempo constante); `tela.ts` lê o estado de `/comprar/{compra}` com o freio de 20 s; `aviso.ts` trata o webhook (rota fina em `app/api/asaas`). Conferência de 10 min em `lib/inngest/compras.ts`; retenção e chave viva no passo `compras-vencidas` da varredura. Variáveis em `lib/env-pagamento.ts` (`ASAAS_*`); sem elas, a compra fica fechada. `payments` e `payment_attempts` só pela chave secreta.
 - **Papel na tela:** `livro.ehResponsavel` esconde o que é só do responsável (P60); o banco confere com `privado.eh_responsavel`. Links novos sem login: tipo em `TipoLink` (`lib/links.ts`), token por HMAC.
 
 ## Domínios em `lib/`
@@ -77,6 +81,7 @@ Onde cada coisa mora e os padrões que se repetem. Leia antes de procurar no rep
 | `convite/`, `compartilhar/`, `resumo/` | Co-facilitadores, `/o/` e resumo semanal (prompt 11) |
 | `evals/` | Evals 1A: `custo.ts`, `adocao.ts` e `alertas.ts` (puros, testados), `dados.ts` e `alertas-dados.ts` (leitura, só servidor) |
 | `aderencia/` | Painel do admin: `calculo.ts` e `erros.ts` (puros, testados), `dados.ts` (leitura, só servidor), `rotulos.ts` (prompt 15) |
+| `pagamento/` | Compra pelo Asaas (prompt 14, parte 1): cliente da API, estado, processamento, aviso, dono da compra |
 | `email/`, `fotos/`, `pwa/`, `ui/`, `storage/`, `supabase/` | Apoio |
 
 ## Banco (`supabase/`)
@@ -84,6 +89,7 @@ Onde cada coisa mora e os padrões que se repetem. Leia antes de procurar no rep
 - `migrations/AAAAMMDDHHMMSS_nome.sql` + `reversao/…down.sql`. Schema `privado` guarda funções internas; `public` só o que a API expõe.
 - Testes em `supabase/tests/*.test.ts` com PGlite e as migrations reais (`banco.ts`: `criarBanco`, `como`, `tenta`). `rls.test.ts` tem a lista de funções que `authenticated` executa: função nova de membro entra lá.
 - Montagem e publicação (prompt 13): `montar-livro.test.ts` (18 testes); `book_layouts`, `book_exports` e o bucket `exportacoes` entram nas listas do autor (`TABELAS_DA_FAMILIA`, `BUCKETS_DA_FAMILIA`).
+- Compra (prompt 14): `compra.test.ts` (PGlite) e `lib/pagamento/processar.test.ts` (processamento sobre o banco real com o Asaas falso). As migrations `20261130120000` e `20261201120000` (Mercado Pago) só documentam o que foi aplicado em produção; `20261203120000` as desfaz.
 - Isolamento do autor: `autor-isolamento.test.ts` e `lib/autor/rotas-autor.test.ts`, com `TABELAS_DA_FAMILIA` (`lib/familia/tabelas.ts`).
 
 ## Testes e scripts

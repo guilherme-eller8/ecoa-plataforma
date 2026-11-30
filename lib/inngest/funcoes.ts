@@ -1,5 +1,6 @@
 import "server-only";
 import { alertasAdminFn } from "./alertas";
+import { conferirComprasFn } from "./compras";
 import { registrarFalhaFn } from "./falhas";
 import { resumoDoLivroFn, resumoSemanalFn } from "./resumo";
 // Funções do Inngest (T34). O Inngest só orquestra: o código roda aqui, na Vercel, e cada
@@ -22,6 +23,9 @@ import {
 import { emailDivisaoPronta, emailHistoriaPronta } from "@/lib/email/modelos";
 import { enviarEmail } from "@/lib/email/enviar";
 import { urlDoApp } from "@/lib/env-servidor";
+import { tipoDoErro } from "@/lib/erros-servidor";
+import { ErroAsaas } from "@/lib/pagamento/asaas";
+import { pagamentoReal } from "@/lib/pagamento/dependencias";
 import { registrarEvento } from "@/lib/eventos";
 import { bancoPipeline } from "@/lib/pipeline/banco";
 import { gravacoesOrfas } from "@/lib/pipeline/fila";
@@ -488,7 +492,42 @@ export const varreduraFn = inngest.createFunction(
       return n ?? 0;
     });
 
-    return { reenviadas, retomadas, paradas, propostas, contadores, rascunhos };
+    // Prompt 14 (T60, LGPD): compra que não virou pagamento não guarda o e-mail para sempre. Uma
+    // vez por dia, uma chamada leve ao Asaas para a chave não ser desativada por falta de uso.
+    const compras = await step.run("compras-vencidas", async () => {
+      const { data: n } = await clienteAdmin().rpc(
+        "servico_apagar_compras_vencidas",
+      );
+      const agora = new Date();
+      if (agora.getUTCHours() === 9 && agora.getUTCMinutes() < 15) {
+        const p = pagamentoReal();
+        if (p)
+          await p.asaas.manterChaveViva().catch(async (e) => {
+            await registrarEvento({
+              quem: null,
+              papel: "sistema",
+              acao: "erro_servidor",
+              livro: null,
+              detalhes: {
+                rota: "/inngest/compras-vencidas",
+                tipo: tipoDoErro(e),
+                digest: e instanceof ErroAsaas ? String(e.status) : "",
+              },
+            });
+          });
+      }
+      return n ?? 0;
+    });
+
+    return {
+      reenviadas,
+      retomadas,
+      paradas,
+      propostas,
+      contadores,
+      rascunhos,
+      compras,
+    };
   },
 );
 
@@ -503,4 +542,5 @@ export const funcoes = [
   exportarLivroFn,
   registrarFalhaFn,
   alertasAdminFn,
+  conferirComprasFn,
 ];

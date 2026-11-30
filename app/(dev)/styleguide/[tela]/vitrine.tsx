@@ -24,6 +24,14 @@ import {
   ROTAS_COM_ERRO,
 } from "@/lib/exemplos/prompt15";
 import { TelaAdmin } from "@/components/telas/tela-admin";
+import { AdminCompras } from "@/components/telas/admin-compras";
+import { TelaComprar } from "@/components/telas/tela-comprar";
+import { TelaCompra } from "@/components/telas/tela-compra";
+import {
+  COMPRA_DETALHE,
+  COMPRAS_FALSAS,
+  QR_FALSO,
+} from "@/lib/exemplos/prompt14";
 import { TelaConfiguracoes } from "@/components/telas/tela-configuracoes";
 import { TelaHistoria } from "@/components/telas/tela-historia";
 import { TelaHistorias } from "@/components/telas/tela-historias";
@@ -889,6 +897,73 @@ export function Vitrine({ tela }: { tela: Tela }) {
             enqueteAberta: false,
             audios: 0,
           }}
+        />
+      );
+    // ── Prompt 14, parte 1: compra pelo Asaas ──
+    case "comprar":
+    case "comprar-teste":
+    case "comprar-sugestao":
+    case "comprar-fechada":
+      return (
+        <TelaComprar
+          aberta={tela !== "comprar-fechada"}
+          modoTeste={tela === "comprar-teste"}
+          detalhe={COMPRA_DETALHE}
+          emailInicial={
+            tela === "comprar-sugestao"
+              ? "fulano@gmial.com"
+              : tela === "comprar-teste"
+                ? "beatriz.souza@gmail.com"
+                : ""
+          }
+          iniciar={acaoFalsa}
+        />
+      );
+    case "compra-escolher":
+    case "compra-pix":
+    case "compra-cartao":
+    case "compra-pronta":
+    case "compra-nao-passou":
+    case "compra-conferindo":
+    case "compra-outro-aparelho":
+    case "compra-esperando": {
+      const estado = (
+        {
+          "compra-escolher": "escolher",
+          "compra-pix": "pix",
+          "compra-cartao": "conferindo_cartao",
+          "compra-pronta": "pronto",
+          "compra-nao-passou": "nao_passou",
+          "compra-conferindo": "conferindo",
+          "compra-outro-aparelho": "outro_aparelho",
+          "compra-esperando": "esperando",
+        } as const
+      )[tela];
+      const dono = !["compra-outro-aparelho", "compra-esperando"].includes(
+        tela,
+      );
+      return (
+        <TelaCompra
+          estado={estado}
+          modoTeste={tela === "compra-escolher"}
+          preco="R$ 467"
+          emailMascarado={dono ? "be•••@gmail.com" : null}
+          qr={tela === "compra-pix" ? QR_FALSO : null}
+          gerarPix={dono ? acaoFalsa : undefined}
+          pagarComCartao={dono ? acaoFalsa : undefined}
+          esperouDemais={false}
+          entrarComGoogle={() => {}}
+        />
+      );
+    }
+    case "admin-compras":
+      return (
+        <TelaAdmin
+          livros={LIVROS_FALSOS}
+          ativar={acaoFalsa}
+          renovar={acaoFalsa}
+          reenviar={acaoFalsa}
+          compras={<AdminCompras compras={COMPRAS_FALSAS} />}
         />
       );
     case "admin":

@@ -124,6 +124,20 @@ const TELAS = {
   // P72
   folhear: "/styleguide/folhear",
   "folhear-vazio": "/styleguide/folhear-vazio",
+  // Prompt 14, parte 1 (Asaas)
+  comprar: "/styleguide/comprar",
+  "comprar-teste": "/styleguide/comprar-teste",
+  "comprar-sugestao": "/styleguide/comprar-sugestao",
+  "comprar-fechada": "/styleguide/comprar-fechada",
+  "compra-escolher": "/styleguide/compra-escolher",
+  "compra-pix": "/styleguide/compra-pix",
+  "compra-cartao": "/styleguide/compra-cartao",
+  "compra-pronta": "/styleguide/compra-pronta",
+  "compra-nao-passou": "/styleguide/compra-nao-passou",
+  "compra-conferindo": "/styleguide/compra-conferindo",
+  "compra-outro-aparelho": "/styleguide/compra-outro-aparelho",
+  "compra-esperando": "/styleguide/compra-esperando",
+  "admin-compras": "/styleguide/admin-compras",
 };
 
 // Exceção do PRD (Design e experiência, regras do autor): a pergunta para o autor tem no

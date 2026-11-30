@@ -75,6 +75,12 @@ describe("lib/config.ts x banco", () => {
     ["max_publicacoes_dia", config.MAX_PUBLICACOES_DIA],
     ["publicacao_expira_s", config.PUBLICACAO_EXPIRA_MIN * 60],
     ["max_usos_montagem_minuto", config.MAX_USOS_MONTAGEM_MINUTO],
+    ["preco_plano_centavos", config.PRECO_PLANO * 100],
+    ["duracao_plano_meses", config.DURACAO_PLANO_MESES],
+    ["max_compras_por_email_dia", config.MAX_COMPRAS_POR_EMAIL_DIA],
+    ["max_cobrancas_hora", config.MAX_COBRANCAS_HORA],
+    ["max_tentativas_acesso", config.MAX_TENTATIVAS_ACESSO],
+    ["dias_retencao_compra", config.DIAS_RETENCAO_COMPRA],
   ])("privado.%s() = %i", async (funcao, valor) => {
     const r = await db.query<{ v: number }>(`select privado.${funcao}() as v`);
     expect(Number(r.rows[0].v)).toBe(valor);

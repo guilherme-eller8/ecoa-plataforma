@@ -138,6 +138,20 @@ export const TELAS = [
   "admin-evals-adocao",
   "admin-evals-adocao-vazia",
   "inicio-admin",
+  // Prompt 14, parte 1: compra pelo Asaas
+  "comprar",
+  "comprar-teste",
+  "comprar-sugestao",
+  "comprar-fechada",
+  "compra-escolher",
+  "compra-pix",
+  "compra-cartao",
+  "compra-pronta",
+  "compra-nao-passou",
+  "compra-conferindo",
+  "compra-outro-aparelho",
+  "compra-esperando",
+  "admin-compras",
 ] as const;
 export type Tela = (typeof TELAS)[number];
 
