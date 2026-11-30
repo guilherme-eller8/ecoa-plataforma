@@ -4,7 +4,7 @@
 // Nada aqui loga nome, CPF ou e-mail: só ids, status e códigos.
 import type { ContaParaEmail } from "@/lib/acesso";
 import type { EntradaEvento } from "@/lib/eventos";
-import { MAX_PARCELAS_CARTAO } from "@/lib/config";
+import { MAX_PARCELAS_CARTAO, MINUTOS_CHECKOUT } from "@/lib/config";
 import type { Pagamento } from "./asaas";
 import { acaoDoAsaas, somaEmCentavos, type PagamentoEstado } from "./estado";
 
@@ -43,7 +43,7 @@ export type BancoCompra = {
 export type AsaasProcessar = {
   lerPagamento(id: string): Promise<Pagamento>;
   pagamentosDoParcelamento(id: string): Promise<Pagamento[]>;
-  pagamentosDoCheckout(id: string): Promise<Pagamento[]>;
+  pagamentosDoCheckout(id: string, desde: Date): Promise<Pagamento[]>;
   cancelarPix(id: string): Promise<void>;
   desligarNotificacoes(cliente: string): Promise<void>;
 };
@@ -395,7 +395,14 @@ export async function consultarCompra(compraId: string, deps: Dependencias) {
         );
       }
     } else {
-      const pagamentos = await deps.asaas.pagamentosDoCheckout(t.asaas_id);
+      // O Checkout nasce MINUTOS_CHECKOUT antes de expirar (gravado por pagarComCartao).
+      const criadoEm = new Date(
+        Date.parse(t.expira_em) - MINUTOS_CHECKOUT * 60_000,
+      );
+      const pagamentos = await deps.asaas.pagamentosDoCheckout(
+        t.asaas_id,
+        criadoEm,
+      );
       for (const p of pagamentos)
         await processarPagamento(
           p.id,
