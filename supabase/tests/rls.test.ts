@@ -286,6 +286,8 @@ describe("quem não é membro", () => {
         "poll_votes",
         "edit_locks",
         "story_photos",
+        "payments",
+        "payment_attempts",
       ]) {
         expect(await tenta(tx, `select 1 from public.${tabela}`)).toEqual(
           negado,
@@ -307,6 +309,17 @@ describe("funções do admin só com a chave secreta", () => {
     `select * from public.admin_primeira_palavra(now(), array[5], 1000)`,
     `select * from public.admin_cotas_24h(0.8)`,
     `select privado.vencer_planos()`,
+    `select public.compra_criar('ana@exemplo.com', repeat('a', 64), 'sandbox')`,
+    `select public.compra_pode_cobrar('00000000-0000-0000-0000-000000000000')`,
+    `select public.compra_guardar_tentativa('00000000-0000-0000-0000-000000000000', 'pix', 'pay_1', null, now())`,
+    `select public.compra_pode_consultar('00000000-0000-0000-0000-000000000000', 20)`,
+    `select * from public.compra_registrar('00000000-0000-0000-0000-000000000000', '1', 'aprovar', 46700, 'pix', 1, null, null)`,
+    `select public.compra_marcar_alerta('00000000-0000-0000-0000-000000000000', 'x')`,
+    `select * from public.compra_tentar_acesso('00000000-0000-0000-0000-000000000000')`,
+    `select public.compra_marcar_acesso('00000000-0000-0000-0000-000000000000')`,
+    `select * from public.admin_listar_compras()`,
+    `select * from public.compras_para_conferir('sandbox')`,
+    `select public.servico_apagar_compras_vencidas()`,
   ];
 
   it.each(["anon", "authenticated"] as const)(

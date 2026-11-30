@@ -7,6 +7,19 @@ export const MARCA = "Ecoa Memórias";
 // R$ 467 por ano: gravações ilimitadas e 1 livro de 80 páginas.
 export const PRECO_PLANO = 467; // exibir como "R$ 467"
 export const DURACAO_PLANO_MESES = 12; // conta a partir da ativação
+// Compra pelo Asaas (P83, P84, T60). Preço e duração acima também são conferidos no banco.
+export const MAX_COMPRAS_POR_EMAIL_DIA = 5; // compras com cobrança, e-mail canônico, 24 h (espelhado no banco)
+export const MAX_COBRANCAS_HORA = 30; // cobranças criadas no Asaas por hora, todas as compras (espelhado no banco)
+export const MAX_TENTATIVAS_ACESSO = 6; // e-mail de acesso; na última, alerta ao admin (espelhado no banco)
+export const DIAS_RETENCAO_COMPRA = 90; // compra que não virou pagamento é apagada (espelhado no banco)
+export const MAX_PARCELAS_CARTAO = 3; // sem juros (P84)
+export const MINUTOS_CHECKOUT = 60; // validade do Checkout do Asaas
+export const HORAS_VALIDADE_PIX = 48; // o Pix é cancelado depois disto
+export const MINUTOS_COMPRA_ABERTA = 30; // o mesmo aparelho volta para a compra sem cobrança
+export const COMPRA_ESPERA_MAX_MIN = 10; // a tela do cartão se atualiza sozinha até este tempo
+export const COMPRA_ATUALIZA_S = 4; // a tela lê o estado do banco a cada
+export const COMPRA_CONSULTA_TELA_S = 20; // freio das consultas à API pela tela e pela volta
+export const COMPRA_CONSULTA_AVISO_S = 5; // freio das consultas à API pelo aviso
 
 // ── Livro ────────────────────────────────────────────────────────────────
 export const PAGINAS_INCLUSAS = 80;
