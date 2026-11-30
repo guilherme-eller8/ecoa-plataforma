@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { PRECO_PLANO } from "@/lib/config";
 import { ErroAsaas } from "@/lib/pagamento/asaas";
@@ -27,6 +28,9 @@ export default function PaginaCompra({
 }
 
 async function Compra({ id }: { id: string }) {
+  // A consulta ao Asaas aprova a compra e manda o e-mail: nunca numa pré-renderização, que o
+  // Next interrompe sem avisar (achado no aceite de 30/11: aprovou e parou antes do e-mail).
+  await connection();
   const tela = await lerTela(id);
   if (!tela) notFound();
   const { compra, dono, estado, p } = tela;
