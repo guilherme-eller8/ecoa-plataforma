@@ -2,6 +2,8 @@
 
 Status: **aprovado pelo Guilherme em 23/11/2026** · 23/11/2026 · PRD: M1 (onda 2). Substitui `compra-mercado-pago.md` (aprovado em 20/11, nunca construído) na camada do provedor. Do anterior ficam a compra como intenção de pagar, 1 livro por compra, o alerta que sai 1 vez, a conferência periódica e a tela de e-mail. Documentação do Asaas lida em 23/11 em `docs.asaas.com` (páginas de Checkout de ago–out/2026).
 
+> **Correção de 30/11/2026 (T61, aprovada pelo Guilherme):** o Checkout do cartão é criado sem `customer` (o Asaas exige telefone e endereço completo do cliente). Nome e CPF na Ecoa só para o Pix; o comprador preenche os dados no Checkout; as notificações do cliente criado pelo Checkout são desligadas no 1º pagamento. Onde este documento diz o contrário, vale a T61.
+
 ## Visão geral
 
 O Guilherme trocou o gateway para o Asaas. A pessoa toca em *Comprar* na landing, confere o e-mail em `/comprar` e escolhe como pagar:

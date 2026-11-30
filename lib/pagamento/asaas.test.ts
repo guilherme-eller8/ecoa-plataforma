@@ -139,10 +139,9 @@ describe("chamadas", () => {
     expect(corpo.dueDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
-  it("corpo do Checkout: só cartão, até 3x, externalReference e callbacks", () => {
+  it("corpo do Checkout: só cartão, até 3x, externalReference e callbacks, sem cliente", () => {
     const c = corpoDoCheckout({
       compra: "c1",
-      cliente: "cus_1",
       valorCentavos: 46700,
       urlVolta: "https://app/comprar/c1",
     });
@@ -151,7 +150,9 @@ describe("chamadas", () => {
     expect(c.installment).toEqual({ maxInstallmentCount: 3 });
     expect(c.minutesToExpire).toBe(60);
     expect(c.externalReference).toBe("c1");
-    expect(c.customer).toBe("cus_1");
+    // customer e customerData exigem telefone e endereço completo (T61).
+    expect(c).not.toHaveProperty("customer");
+    expect(c).not.toHaveProperty("customerData");
     expect(c.callback).toEqual({
       successUrl: "https://app/comprar/c1",
       cancelUrl: "https://app/comprar/c1",
@@ -160,6 +161,41 @@ describe("chamadas", () => {
     expect(c.items).toEqual([
       { name: "Plano anual Ecoa Memórias", quantity: 1, value: 467 },
     ]);
+  });
+
+  it("criar Checkout usa o link da resposta, só se for do Asaas", async () => {
+    const link = "https://sandbox.asaas.com/000/checkoutSession/show/abc";
+    let f = resposta(200, { id: "abc", link });
+    let asaas = criarClienteAsaas(env, f as unknown as typeof fetch);
+    const r = await asaas.criarCheckout({
+      compra: "c1",
+      valorCentavos: 46700,
+      urlVolta: "u",
+    });
+    expect(r).toEqual({ id: "abc", link });
+    f = resposta(200, { id: "abc", link: "https://golpe.example/x" });
+    asaas = criarClienteAsaas(env, f as unknown as typeof fetch);
+    expect(
+      (
+        await asaas.criarCheckout({
+          compra: "c1",
+          valorCentavos: 46700,
+          urlVolta: "u",
+        })
+      ).link,
+    ).toBe(linkDoCheckout("sandbox", "abc"));
+  });
+
+  it("desligar notificações: PUT /customers/{id} com notificationDisabled", async () => {
+    const f = resposta(200, { id: "cus_9" });
+    const asaas = criarClienteAsaas(env, f as unknown as typeof fetch);
+    await asaas.desligarNotificacoes("cus_9");
+    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("https://api-sandbox.asaas.com/v3/customers/cus_9");
+    expect(init.method).toBe("PUT");
+    expect(JSON.parse(String(init.body))).toEqual({
+      notificationDisabled: true,
+    });
   });
 
   it("link do Checkout pelo modo", () => {

@@ -179,6 +179,7 @@ function Escolher({ preco, gerarPix, pagarComCartao }: PropsTelaCompra) {
           type="submit"
           variante="texto"
           formAction={acaoCartao}
+          formNoValidate
           carregando={indo}
           disabled={gerando}
         >
@@ -186,8 +187,8 @@ function Escolher({ preco, gerarPix, pagarComCartao }: PropsTelaCompra) {
         </Botao>
         {erro ? <Aviso ok={false}>{erro.mensagem}</Aviso> : null}
         <p className="font-ui text-tinta-2 text-[15px]">
-          Pedimos nome e CPF só para a cobrança no Asaas. A Ecoa não guarda o
-          CPF.
+          Nome e CPF só para o Pix, direto no Asaas. A Ecoa não guarda o CPF. No
+          cartão, você preenche tudo na página do Asaas.
         </p>
       </form>
     </div>

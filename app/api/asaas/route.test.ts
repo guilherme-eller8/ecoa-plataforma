@@ -44,6 +44,7 @@ function ambiente(
         { id: "pay_do_checkout", status: "PENDING", value: 467 },
       ],
       cancelarPix: async () => undefined,
+      desligarNotificacoes: async () => undefined,
     },
     contaParaEmail: async () => ({ tipo: "erro" }),
     enviarAcesso: async () => ({ ok: true }),

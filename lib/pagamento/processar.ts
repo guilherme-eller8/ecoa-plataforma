@@ -45,6 +45,7 @@ export type AsaasProcessar = {
   pagamentosDoParcelamento(id: string): Promise<Pagamento[]>;
   pagamentosDoCheckout(id: string): Promise<Pagamento[]>;
   cancelarPix(id: string): Promise<void>;
+  desligarNotificacoes(cliente: string): Promise<void>;
 };
 
 export type Dependencias = {
@@ -215,6 +216,14 @@ export async function processarPagamento(
       : p.billingType === "CREDIT_CARD"
         ? "cartao"
         : null;
+
+  // O Checkout cria o próprio cliente, com as notificações do Asaas ligadas (T61): desliga na
+  // 1ª vez que um pagamento dele aparece. Falha não impede o resto; a próxima leitura repete.
+  if (p.checkoutSession && p.customer && compra.estado !== "aprovado") {
+    await deps.asaas.desligarNotificacoes(p.customer).catch(() => {
+      logar("notificações não desligadas", { compra: compra.id });
+    });
+  }
 
   if (divergente) {
     await registrar(deps, compra.id, ref, "reter", {
