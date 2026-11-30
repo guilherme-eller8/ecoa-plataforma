@@ -35,7 +35,10 @@ export type AmbienteDoAviso = {
   deps:
     | (Dependencias & {
         asaas: Dependencias["asaas"] & {
-          pagamentosDoCheckout(id: string): Promise<PagamentoAsaas[]>;
+          pagamentosDoCheckout(
+            id: string,
+            desde: Date,
+          ): Promise<PagamentoAsaas[]>;
         };
       })
     | null;
@@ -117,8 +120,10 @@ export async function tratarAviso(
         deps,
       );
     } else if (corpo.event === "CHECKOUT_PAID" && corpo.checkout?.id) {
+      // O Checkout dura no máximo 1 dia (minutesToExpire ≤ 1440): basta olhar desde ontem.
       const pagamentos = await deps.asaas.pagamentosDoCheckout(
         corpo.checkout.id,
+        new Date(),
       );
       for (const p of pagamentos) await processarPagamento(p.id, {}, deps);
     }

@@ -7,6 +7,8 @@ import type { EnvPagamento } from "./config";
 import { dataDeVencimento, emReais } from "./estado";
 
 const TEMPO_MS = 7_000;
+// Até 500 pagamentos de cartão na busca de um Checkout parcelado (muito acima da venda diária).
+const PAGINAS_BUSCA = 5;
 const DESCRICAO = "Plano anual Ecoa Memórias";
 
 export class ErroAsaas extends Error {
@@ -219,13 +221,35 @@ export function criarClienteAsaas(
       return chamar("GET", `/payments/${q(id)}`, pagamentoEsquema);
     },
 
-    async pagamentosDoCheckout(checkout: string): Promise<Pagamento[]> {
+    /**
+     * Pagamentos de um Checkout. O filtro `checkoutSession` da API não devolve as parcelas de um
+     * pagamento parcelado (conferido no sandbox em 30/11), então, se ele voltar vazio, a busca
+     * passa pelos pagamentos de cartão criados desde `desde` e separa os deste Checkout.
+     */
+    async pagamentosDoCheckout(
+      checkout: string,
+      desde: Date,
+    ): Promise<Pagamento[]> {
       const r = await chamar(
         "GET",
         `/payments?checkoutSession=${q(checkout)}&limit=100`,
         listaEsquema,
       );
-      return r.data;
+      if (r.data.length > 0) return r.data;
+      const dia = new Date(desde.getTime() - 86_400_000)
+        .toISOString()
+        .slice(0, 10);
+      const achados: Pagamento[] = [];
+      for (let pagina = 0; pagina < PAGINAS_BUSCA; pagina++) {
+        const l = await chamar(
+          "GET",
+          `/payments?billingType=CREDIT_CARD&dateCreated%5Bge%5D=${dia}&limit=100&offset=${pagina * 100}`,
+          listaEsquema,
+        );
+        achados.push(...l.data.filter((x) => x.checkoutSession === checkout));
+        if (!l.hasMore) break;
+      }
+      return achados;
     },
 
     async pagamentosDoParcelamento(parcelamento: string): Promise<Pagamento[]> {

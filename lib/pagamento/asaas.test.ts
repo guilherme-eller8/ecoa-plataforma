@@ -198,6 +198,57 @@ describe("chamadas", () => {
     });
   });
 
+  it("Checkout parcelado: filtro vazio, acha as parcelas pela busca do dia", async () => {
+    const parcela = (id: string, chk: string) => ({
+      id,
+      status: "CONFIRMED",
+      value: 155.66,
+      checkoutSession: chk,
+      installment: "ins_1",
+    });
+    const respostas = [
+      { data: [], hasMore: false },
+      {
+        data: [
+          parcela("p1", "chk_3x"),
+          parcela("px", "outro"),
+          parcela("p2", "chk_3x"),
+        ],
+        hasMore: true,
+      },
+      { data: [parcela("p3", "chk_3x")], hasMore: false },
+    ];
+    const f = vi.fn(
+      async () =>
+        new Response(JSON.stringify(respostas.shift()), { status: 200 }),
+    );
+    const asaas = criarClienteAsaas(env, f as unknown as typeof fetch);
+    const r = await asaas.pagamentosDoCheckout(
+      "chk_3x",
+      new Date("2026-11-30T16:44:00Z"),
+    );
+    expect(r.map((x) => x.id)).toEqual(["p1", "p2", "p3"]);
+    const urls = f.mock.calls.map((c) => String((c as unknown as [string])[0]));
+    expect(urls[0]).toContain("checkoutSession=chk_3x");
+    expect(urls[1]).toContain("billingType=CREDIT_CARD");
+    expect(urls[1]).toContain("dateCreated%5Bge%5D=2026-11-29");
+    expect(urls[2]).toContain("offset=100");
+  });
+
+  it("Checkout à vista: o filtro basta, sem busca", async () => {
+    const f = resposta(200, {
+      data: [
+        { id: "p1", status: "CONFIRMED", value: 467, checkoutSession: "chk" },
+      ],
+      hasMore: false,
+    });
+    const asaas = criarClienteAsaas(env, f as unknown as typeof fetch);
+    expect(
+      (await asaas.pagamentosDoCheckout("chk", new Date())).map((x) => x.id),
+    ).toEqual(["p1"]);
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
   it("link do Checkout pelo modo", () => {
     expect(linkDoCheckout("producao", "abc")).toBe(
       "https://asaas.com/checkoutSession/show?id=abc",
