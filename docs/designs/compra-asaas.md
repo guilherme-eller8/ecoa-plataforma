@@ -411,6 +411,8 @@ Exemplos em `lib/exemplos/prompt14.ts` e no styleguide; gate de design nas duas 
 
 ## Produção já tem a migration do Mercado Pago (achado em 30/11)
 
+**Correção aprovada pelo Guilherme em 30/11/2026.** O gateway é o Asaas. O Mercado Pago entra no repositório só como histórico do que já foi aplicado, e a migration do Asaas o apaga do banco logo no começo. Nenhum código do Mercado Pago vai para o `main`.
+
 - **O que foi aplicado:** uma sessão de 22/11 construiu a compra pelo Mercado Pago no branch `claude/keen-fermat-lombt6` e aplicou no banco de produção:
   - `20261130120000_compra_mercado_pago`;
   - `20261201120000_search_path_constantes_compra`.
