@@ -114,3 +114,4 @@ Onde cada coisa mora e os padrões que se repetem. Leia antes de procurar no rep
 - `docs/prd.md`: produto (ler só as seções citadas). `docs/prompts.md`: sequência de prompts.
 - `docs/designs/evals.md`: plano da central de Evals (T54), por fases.
 - `docs/designs/<prompt>.md`: design aprovado de cada prompt. Ler só o do prompt atual ou o que ele cita.
+- `docs/seguranca/checklist.md`: checklist de segurança e LGPD (153 controles), reaplicado a cada lançamento e trimestre. `docs/seguranca/auditoria-AAAA-MM-DD.md`: a aplicação, item a item; os prompts S0 a S11 em `docs/prompts.md` saem dela.
