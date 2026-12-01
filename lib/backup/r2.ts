@@ -85,8 +85,16 @@ export function clienteR2(
     region: "auto",
   });
   const base = `https://${env.contaId}.r2.cloudflarestorage.com/${env.bucket}`;
-  const pedir = async (url: string, init?: RequestInit) =>
-    buscar(await aws.sign(url, init));
+  // Assina e reenvia com o corpo original (bytes), não o Request assinado: com o Request, o
+  // fetch manda o corpo em pedaços, sem Content-Length, e o R2 recusa o PUT (411).
+  const pedir = async (url: string, init?: RequestInit) => {
+    const assinado = await aws.sign(url, init);
+    return buscar(assinado.url, {
+      method: assinado.method,
+      headers: assinado.headers,
+      body: init?.body,
+    });
+  };
 
   return {
     async listar(prefixo = "") {
