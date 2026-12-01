@@ -1,6 +1,6 @@
 -- LGPD: aceite dos termos, baixar tudo e exclusão por pedido (P85, P86, P87, T62, T63, T64).
 -- Design: docs/designs/lgpd.md. Reversão: supabase/reversao/20261204120000_lgpd.down.sql.
--- RASCUNHO: fica em docs/designs/lgpd/ até a aprovação; a sessão 2 move para supabase/migrations/.
+
 
 -- ── 1. Versão dos documentos (espelho de TERMOS_VERSAO em lib/config.ts) ─────
 create function privado.termos_versao() returns smallint

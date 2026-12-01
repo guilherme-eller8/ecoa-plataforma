@@ -90,6 +90,9 @@ Decisão nova aprovada: entra no fim da tabela em `docs/decisoes.md` **e** ganha
 - **P82** Convite aceito cai em Boas-vindas: *Gravar uma conversa* (principal) e *Deixar sua mensagem sem que {autor} saiba* (`/m`).
 - **P83** (nome e CPF só no Pix → T61) Compra pelo Asaas: `/comprar` (e-mail) → `/comprar/{compra}` com nome e CPF; Pix na página (principal), cartão no Checkout do Asaas; nome e CPF não ficam na Ecoa; compra presa ao aparelho.
 - **P84** Cartão em até 3x sem juros; sem 4x a 12x.
+- **P85** `/termos` e `/privacidade` com versão; aceite por frase na compra e no convite, tela única para quem já usa; registro em `aceites`.
+- **P86** Baixar tudo: só o responsável, partes `.zip` de até 200 MB montadas na hora; PDFs pela versão publicada; 10 partes por hora.
+- **P87** Exclusão por pedido: responsável pede (ou admin registra), 7 dias de carência, membros avisados, só o admin executa; QR passa a dizer "removida"; fica o pagamento.
 
 ## Técnicas
 
@@ -154,3 +157,6 @@ Decisão nova aprovada: entra no fim da tabela em `docs/decisoes.md` **e** ganha
 - **T59** `book_invites` com `nome`, `email_trocas`, `email_definido_em`, `dono_hash`; e-mail opcional até definido; `definir_e_aceitar_convite` atômica; `aceitar_convite` com `is distinct from`.
 - **T60** (cliente do cartão e notificações → T61) Asaas: estado sempre da API; aviso por `asaas-access-token` e 200 sempre (fila pausa em 15 falhas); conferência de 10 min; `payment_attempts` + `externalReference` ligam pagamento à compra; alerta marcado só depois de enviado; `ambiente` e e-mails de teste no sandbox; clientes sem notificação do Asaas.
 - **T61** Cartão sem cliente prévio: o comprador preenche os dados no Checkout do Asaas; nome e CPF na Ecoa só para o Pix; notificações do cliente do Checkout desligadas no 1º pagamento; vale o `link` da resposta.
+- **T62** `aceites` só insert; `payments.termos_versao`; aceite da compra dentro de `compra_registrar`.
+- **T63** Pacote por rota GET: lista do banco, hash no link, `client-zip` em streaming, `Content-Length` certo; nada guardado.
+- **T64** Exclusão numa transação com GUC `ecoa.excluir_livro`; códigos em `qr_codigos_extintos`; Storage pela API no Inngest (3 h depois de novo) e órfãos na varredura.

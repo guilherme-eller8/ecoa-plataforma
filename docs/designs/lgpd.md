@@ -1,10 +1,10 @@
 # LGPD: termos, aceite, baixar tudo e exclusão por pedido
 
-Prompt 15, itens 2 e 3 (pedido do Guilherme em 01/12/2026: "não faz sentido ter o primeiro cliente pagante sem isso"). Mexe em schema, RLS e funções `security definer`: EGM em duas sessões (T28). **Versão 2, depois da revisão (seção 13). Aguardando aprovação.** A sessão 2 constrói a partir daqui.
+Prompt 15, itens 2 e 3 (pedido do Guilherme em 01/12/2026: "não faz sentido ter o primeiro cliente pagante sem isso"). Mexe em schema, RLS e funções `security definer`: EGM em duas sessões (T28). **Versão 2, depois da revisão (seção 13). Aprovado pelo Guilherme em 01/12/2026**, com o modo conversa fora (pergunta 1 da seção 11).
 
 Decisões novas propostas: **P85** (termos e aceite), **P86** (baixar tudo), **P87** (exclusão por pedido), **T62** (aceites), **T63** (pacote montado na hora) e **T64** (exclusão no banco e no Storage). Ver seção 12.
 
-**SQL:** `docs/designs/lgpd/20261204120000_lgpd.sql` (subida) e `docs/designs/lgpd/20261204120000_lgpd.down.sql` (reversão). **Ainda não aplicados.** Ficam aqui até a aprovação para não quebrar os testes do banco; a sessão 2 os move para `supabase/migrations/` e `supabase/reversao/`.
+**SQL:** `supabase/migrations/20261204120000_lgpd.sql` e `supabase/reversao/20261204120000_lgpd.down.sql`.
 
 **Conferido no PGlite em 01/12, com a versão 2 do SQL** (testes temporários, apagados depois):
 - um livro com histórias, 4 QR, PDF publicado e mensagens, e outro com 2 versões e 40 propostas da IA, são excluídos sem sobrar linha em nenhuma tabela com `book_id`;

@@ -39,3 +39,15 @@ create function realtime.topic() returns text language sql stable as $$
   select nullif(current_setting('realtime.topic', true), '')
 $$;
 grant execute on function realtime.topic() to anon, authenticated, service_role;
+
+-- Storage: só a tabela de objetos (sem storage.buckets, para as migrations não criarem bucket).
+-- As funções de LGPD leem nome, bucket e tamanho daqui (prompt 15).
+create schema storage;
+create table storage.objects (
+  id uuid primary key default gen_random_uuid(),
+  bucket_id text not null,
+  name text not null,
+  metadata jsonb,
+  created_at timestamptz not null default now(),
+  unique (bucket_id, name)
+);

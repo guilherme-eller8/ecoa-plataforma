@@ -273,6 +273,9 @@ export type Database = {
           ia_consentimento_em: string | null;
           ia_consentimento_por: string | null;
           ia_consentimento_versao: number | null;
+          exclusao_pedida_em: string | null;
+          exclusao_pedida_por: string | null;
+          exclusao_origem: "app" | "admin" | null;
           atualizado_em: string;
           autor_apelido: string | null;
           autor_celular: string | null;
@@ -292,6 +295,9 @@ export type Database = {
           ia_consentimento_em?: string | null;
           ia_consentimento_por?: string | null;
           ia_consentimento_versao?: number | null;
+          exclusao_pedida_em?: string | null;
+          exclusao_pedida_por?: string | null;
+          exclusao_origem?: "app" | "admin" | null;
           atualizado_em?: string;
           autor_apelido?: string | null;
           autor_celular?: string | null;
@@ -311,6 +317,9 @@ export type Database = {
           ia_consentimento_em?: string | null;
           ia_consentimento_por?: string | null;
           ia_consentimento_versao?: number | null;
+          exclusao_pedida_em?: string | null;
+          exclusao_pedida_por?: string | null;
+          exclusao_origem?: "app" | "admin" | null;
           atualizado_em?: string;
           autor_apelido?: string | null;
           autor_celular?: string | null;
@@ -1497,7 +1506,25 @@ export type Database = {
           parcelas: number | null;
           tipo: string;
           valor_centavos: number;
+          termos_versao: number | null;
         };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      aceites: {
+        Row: {
+          aceito_em: string;
+          origem: "compra" | "convite" | "entrada";
+          user_id: string;
+          versao: number;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      qr_codigos_extintos: {
+        Row: { codigo: string; extinto_em: string };
         Insert: never;
         Update: never;
         Relationships: [];
@@ -1519,6 +1546,55 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      aceitar_termos: {
+        Args: { p_origem: "convite" | "entrada"; p_versao: number };
+        Returns: undefined;
+      };
+      admin_cancelar_exclusao: {
+        Args: { p_livro: string };
+        Returns: undefined;
+      };
+      admin_pedidos_exclusao: {
+        Args: never;
+        Returns: {
+          livro: string;
+          origem: "app" | "admin";
+          pedida_em: string;
+          pode_em: string;
+        }[];
+      };
+      admin_pedir_exclusao: {
+        Args: { p_admin: string; p_livro: string };
+        Returns: string;
+      };
+      cancelar_exclusao: { Args: { p_livro: string }; Returns: undefined };
+      pacote_arquivos: {
+        Args: { p_livro: string };
+        Returns: {
+          bucket: "audios" | "acervo" | "causos" | "mensagens";
+          bytes: number;
+          caminho: string;
+          criado_em: string;
+          dono: string;
+          tipo:
+            "gravacao" | "foto" | "causo" | "mensagem_audio" | "mensagem_foto";
+        }[];
+      };
+      pedir_exclusao: { Args: { p_livro: string }; Returns: string };
+      servico_conta_sem_livro: {
+        Args: { p_usuario: string };
+        Returns: boolean;
+      };
+      servico_contas_do_livro: { Args: { p_livro: string }; Returns: string[] };
+      servico_excluir_livro: { Args: { p_livro: string }; Returns: boolean };
+      servico_objetos_do_livro: {
+        Args: { p_bucket: string; p_limite: number; p_livro: string };
+        Returns: string[];
+      };
+      servico_prefixos_orfaos: {
+        Args: { p_bucket: string; p_limite: number };
+        Returns: string[];
+      };
       admin_ativar_plano: {
         Args: { p_autor_nome: string; p_meses: number; p_responsavel: string };
         Returns: string;
@@ -2147,7 +2223,12 @@ export type Database = {
       };
       // Prompt 14, parte 1: compra pelo Asaas (só a chave secreta).
       compra_criar: {
-        Args: { p_ambiente: string; p_dono_hash: string; p_email: string };
+        Args: {
+          p_ambiente: string;
+          p_dono_hash: string;
+          p_email: string;
+          p_termos_versao?: number | null;
+        };
         Returns: string;
       };
       compra_pode_cobrar: { Args: { p_compra: string }; Returns: undefined };

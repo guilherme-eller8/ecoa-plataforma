@@ -85,6 +85,11 @@ export const ACOES = [
   // Prompt 15: aderência e erros. Nunca texto de erro nem URL (T36).
   "job_falhou", // sistema; { funcao, run_id } e o livro quando o evento original traz
   "erro_servidor", // sistema; { rota, tipo, digest }; a rota é o padrão, nunca a URL com token
+  // LGPD (prompt 15, P86 e P87). Detalhes só com números.
+  "pacote_baixado", // detalhes: { parte, partes }
+  "exclusao_pedida", // detalhes: { origem }
+  "exclusao_cancelada",
+  "livro_excluido", // sem livro nem ator (o livro já não existe)
 ] as const;
 
 export const PAPEIS = [
