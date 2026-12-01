@@ -3,6 +3,7 @@ import type {
   AcoesArquivar,
   AcoesAudios,
   AcoesConfiguracao,
+  AcoesConsentimentoAutor,
   AcoesFotos,
   AcoesKit,
   AcoesPerguntas,
@@ -54,7 +55,11 @@ export function acoesDoLivro(id: string) {
     arquivar: a.arquivarHistoria.bind(null, id),
   };
   const tentarDeNovo = a.tentarDeNovoAudio.bind(null, id);
+  const consentimento: AcoesConsentimentoAutor = {
+    consentirAutor: a.consentirAutor.bind(null, id),
+  };
   return {
+    consentimento,
     configuracao,
     fotos,
     perguntas,

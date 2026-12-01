@@ -48,3 +48,15 @@ O admin só abre com o código do app autenticador (`/entrar/segunda-etapa`). Se
 - [ ] Revisão jurídica do texto de `lib/termos/v1.ts`. Mudou o texto? Vira `v2.ts` (o v1 não se edita depois de publicado).
 - [ ] Conferir nos contratos de cada operador o prazo de retenção e a garantia de transferência (cláusulas-padrão da ANPD); ElevenLabs com retenção zero, se o plano permitir.
 - [ ] Dias de backup do plano do Supabase (entra na política, seção "Por quanto tempo guardamos").
+
+## 5. O autor pediu para parar (revogação, P88, T68)
+
+O autor, ou alguém por ele, escreve para `privacidade@ecoa-memorias.com.br` dizendo que não quer mais.
+
+1. **Confirme quem é** (seção 1, passo 1).
+2. **Pare na hora:** `/admin/exclusoes` → *Registrar pedido recebido por e-mail*, com o id do livro e a caixa **O autor pediu para parar de gravar** marcada. Isso revoga o sim (o histórico guarda a prova), desliga o link do autor e registra o pedido de exclusão do livro (P87), com a carência de 7 dias e o aviso a todos os membros. Daí em diante, nem o link nem a conversa gravam, e a conversa mostra "pediu para parar".
+3. **Se o autor mudar de ideia** dentro da carência: o responsável gera um link novo do autor (*Kit*), o autor diz sim por ele, e o admin cancela o pedido de exclusão. Só o link novo reabre: a conversa fica bloqueada depois de uma revogação.
+4. **Autor sem condição de decidir** (demência, por exemplo): o sim e a revogação vêm do representante legal (curador ou procurador), por e-mail, com documento. Anote aqui a data e quem pediu.
+5. **Responda ao titular** em até 15 dias com o que foi feito.
+
+Gravações que estavam subindo na hora da revogação (janela de 24 h) podem terminar de chegar; a exclusão leva tudo junto.

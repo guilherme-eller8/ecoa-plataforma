@@ -4,7 +4,12 @@ import { Suspense } from "react";
 import { TelaExclusoes } from "@/components/telas/tela-exclusoes";
 import { usuarioAtual } from "@/lib/sessao";
 import { clienteAdmin } from "@/lib/supabase/admin";
-import { cancelarPedido, excluirAgora, registrarPedido } from "./acoes";
+import {
+  autorPediuParaParar,
+  cancelarPedido,
+  excluirAgora,
+  registrarPedido,
+} from "./acoes";
 
 export const metadata: Metadata = {
   title: "Exclusões · Admin · Ecoa Memórias",
@@ -26,7 +31,12 @@ async function Exclusoes() {
   return (
     <TelaExclusoes
       pedidos={paraTela(data ?? [])}
-      acoes={{ registrarPedido, cancelarPedido, excluirAgora }}
+      acoes={{
+        registrarPedido,
+        autorPediuParaParar,
+        cancelarPedido,
+        excluirAgora,
+      }}
     />
   );
 }

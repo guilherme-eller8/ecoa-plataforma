@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   ativarPlano,
   como,
+  consentirAutor,
   criarBanco,
   criarUsuario,
   tenta,
@@ -107,6 +108,9 @@ beforeAll(async () => {
   livroB = await ativarPlano(db, beto, "Odete");
   perguntaA = await novaPergunta(ana, livroA, "Como você conheceu a mamãe?");
   perguntaB = await novaPergunta(beto, livroB, "Onde a senhora nasceu?");
+  // S4: conversa só com o sim do autor (o caso sem o sim está em consentimento-autor.test.ts).
+  await consentirAutor(db, livroA);
+  await consentirAutor(db, livroB);
 });
 afterAll(async () => {
   await db.close();

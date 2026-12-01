@@ -1,6 +1,6 @@
 # Consentimento do próprio autor no modo conversa (S4)
 
-Prompt S4 de `docs/prompts.md` (auditoria de 01/12/2026, controles C1, B4 e C3). Decisão já aprovada pelo Guilherme (01/12): **o autor dá um toque** antes da 1ª conversa. Revisado por 2 revisores (seção 11); esta é a versão para aprovação.
+Prompt S4 de `docs/prompts.md` (auditoria de 01/12/2026, controles C1, B4 e C3). Decisão já aprovada pelo Guilherme (01/12): **o autor dá um toque** antes da 1ª conversa. Revisado por 2 revisores (seção 11). **Aprovado pelo Guilherme em 01/12/2026, com sim para as 4 perguntas da seção 9.**
 
 ## 1. Problema
 

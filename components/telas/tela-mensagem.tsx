@@ -473,7 +473,8 @@ function Consentimento({
         Autorizo guardar minha voz, meu texto e minha foto no livro de {autor},
         enquanto o livro existir. A família que faz o livro pode ouvir, ajustar
         o texto e imprimir. A voz é transcrita por um serviço nos Estados
-        Unidos.
+        Unidos. Se a mensagem tem uma criança, sou o pai, a mãe ou o
+        responsável, ou tenho a permissão deles.
       </label>
       <LinkPrivacidade />
     </div>

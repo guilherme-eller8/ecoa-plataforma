@@ -4,6 +4,7 @@
 // topo como roteiro ou em conversa livre. Passo 1 escolhe; passo 2 grava.
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { PasseOCelular } from "@/components/autor/passe-o-celular";
 import { Gravar } from "@/components/gravacao/gravar";
 import { PorNaTelaInicial } from "@/components/pwa/por-na-tela-inicial";
 import { classesDoBotao } from "@/components/ui/botao";
@@ -15,6 +16,7 @@ import { armazemIndexedDb, type Armazem } from "@/lib/gravacao/local";
 import { topicosDaConversa, type Topico } from "@/lib/perguntas/topicos";
 import type {
   AcoesAudios,
+  AcoesConsentimentoAutor,
   LivroDaTela,
   PerguntaDaTela,
 } from "@/lib/livro/tipos";
@@ -115,6 +117,7 @@ export function TelaGravarConversa({
   livro,
   perguntas,
   acoes,
+  consentimento,
   perguntaInicial = null,
   bemvindo = false,
   armazem,
@@ -124,6 +127,7 @@ export function TelaGravarConversa({
   livro: LivroDaTela;
   perguntas: PerguntaDaTela[]; // para perguntar e enviadas
   acoes: AcoesAudios;
+  consentimento: AcoesConsentimentoAutor; // S4: o sim do autor antes da 1ª conversa (P88)
   perguntaInicial?: string | null;
   /** Acabou de aceitar o convite: oferece pôr o Ecoa na tela inicial. */
   bemvindo?: boolean;
@@ -141,6 +145,21 @@ export function TelaGravarConversa({
   const pergunta = perguntas.find((p) => p.id === escolha) ?? null;
   const topicos = useMemo(() => topicosDaConversa(perguntas), [perguntas]);
   const voltar = `/livro/${livro.id}/historias/nova`;
+  const [consentiu, setConsentiu] = useState(livro.autorConsentiu);
+
+  // S4 (P88): antes de tudo, inclusive com a pergunta já escolhida pelo link.
+  if (livro.podeEscrever && !consentiu)
+    return (
+      <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-8 px-5 pt-8 pb-12 md:max-w-2xl lg:max-w-3xl">
+        <PasseOCelular
+          autor={livro.autor}
+          revogou={livro.autorRevogou}
+          voltar={voltar}
+          consentir={consentimento.consentirAutor}
+          aoConsentir={() => setConsentiu(true)}
+        />
+      </main>
+    );
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-8 px-5 pt-8 pb-12 md:max-w-2xl lg:max-w-3xl">

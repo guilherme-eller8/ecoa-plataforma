@@ -13,6 +13,7 @@ export const FRASES_DOS_CODIGOS = {
   limite_causos: "Muitos causos hoje. Tente amanhã.",
   sem_consentimento: "Marque que você concorda para enviar.",
   sem_permissao: "Você não tem acesso a isso.",
+  autor_revogou: "O autor pediu para parar de gravar. Fale com a Ecoa.",
   enquete_aberta: "Já tem uma enquete aberta.",
   enquete_encerrada: "Esta enquete já foi encerrada.",
   limite_itens: "A enquete já tem o máximo de opções.",

@@ -270,6 +270,8 @@ export type Database = {
         Row: {
           autor_consentimento_em: string | null;
           autor_consentimento_versao: number | null;
+          autor_consentimento_origem: "link_autor" | "conversa" | null;
+          autor_consentimento_revogado_em: string | null;
           ia_consentimento_em: string | null;
           ia_consentimento_por: string | null;
           ia_consentimento_versao: number | null;
@@ -292,6 +294,8 @@ export type Database = {
         Insert: {
           autor_consentimento_em?: string | null;
           autor_consentimento_versao?: number | null;
+          autor_consentimento_origem?: "link_autor" | "conversa" | null;
+          autor_consentimento_revogado_em?: string | null;
           ia_consentimento_em?: string | null;
           ia_consentimento_por?: string | null;
           ia_consentimento_versao?: number | null;
@@ -314,6 +318,8 @@ export type Database = {
         Update: {
           autor_consentimento_em?: string | null;
           autor_consentimento_versao?: number | null;
+          autor_consentimento_origem?: "link_autor" | "conversa" | null;
+          autor_consentimento_revogado_em?: string | null;
           ia_consentimento_em?: string | null;
           ia_consentimento_por?: string | null;
           ia_consentimento_versao?: number | null;
@@ -1512,6 +1518,23 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      // S4 (T68): histórico do sim do autor, só insert (pelas funções).
+      autor_consentimentos: {
+        Row: {
+          id: string;
+          book_id: string;
+          tipo: "sim" | "revogado";
+          versao: number | null;
+          texto_sha256: string | null;
+          origem: "link_autor" | "conversa" | "admin";
+          por: string | null;
+          autor_nome: string | null;
+          criado_em: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       aceites: {
         Row: {
           aceito_em: string;
@@ -1672,7 +1695,16 @@ export type Database = {
       };
       admin_usuario_por_email: { Args: { p_email: string }; Returns: string };
       autor_consentir: {
-        Args: { p_token: string; p_versao: number };
+        Args: { p_token: string; p_versao: number; p_texto_sha256: string };
+        Returns: boolean;
+      };
+      // S4 (P88, T68)
+      consentir_pelo_autor: {
+        Args: { p_livro: string; p_versao: number; p_texto_sha256: string };
+        Returns: string;
+      };
+      admin_revogar_consentimento_autor: {
+        Args: { p_livro: string; p_admin: string };
         Returns: boolean;
       };
       autor_pagina: { Args: { p_token: string }; Returns: Json };

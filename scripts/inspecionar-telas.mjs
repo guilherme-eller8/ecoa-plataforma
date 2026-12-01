@@ -151,6 +151,8 @@ const TELAS = {
   "segunda-etapa-cadastrar": "/styleguide/segunda-etapa-cadastrar",
   "segunda-etapa-qr": "/styleguide/segunda-etapa-qr",
   "segunda-etapa-codigo": "/styleguide/segunda-etapa-codigo",
+  "gravar-conversa-consentimento": "/styleguide/gravar-conversa-consentimento",
+  "gravar-conversa-revogado": "/styleguide/gravar-conversa-revogado",
 };
 
 // Exceção do PRD (Design e experiência, regras do autor): a pergunta para o autor tem no

@@ -627,6 +627,8 @@ export function Vitrine({ tela }: { tela: Tela }) {
           }}
           podeEscrever
           acoes={ACOES_AUDIOS_FALSAS}
+          autor={{ nome: LIVRO_JAIR.autor, consentiu: true, revogou: false }}
+          consentimento={CONSENTIMENTO_FALSO}
           subir={SUBIR_FALSO}
         />
       );
@@ -791,6 +793,22 @@ export function Vitrine({ tela }: { tela: Tela }) {
           vitrine
         />
       );
+    case "gravar-conversa-consentimento":
+    case "gravar-conversa-revogado":
+      return (
+        <TelaGravarConversa
+          livro={{
+            ...LIVRO_JAIR,
+            autorConsentiu: false,
+            autorRevogou: tela === "gravar-conversa-revogado",
+          }}
+          perguntas={PERGUNTAS_PENDENTES}
+          acoes={ACOES_AUDIOS_FALSAS}
+          consentimento={CONSENTIMENTO_FALSO}
+          perguntaInicial={PERGUNTAS_PENDENTES[0]?.id}
+          subir={SUBIR_FALSO}
+        />
+      );
     case "gravar-conversa":
     case "gravar-conversa-pergunta":
     case "gravar-conversa-partes":
@@ -805,6 +823,7 @@ export function Vitrine({ tela }: { tela: Tela }) {
               : PERGUNTAS_PENDENTES
           }
           acoes={ACOES_AUDIOS_FALSAS}
+          consentimento={CONSENTIMENTO_FALSO}
           perguntaInicial={
             tela === "gravar-conversa" ||
             tela === "gravar-conversa-bemvindo" ||
@@ -1335,6 +1354,7 @@ export function Vitrine({ tela }: { tela: Tela }) {
           }
           acoes={{
             registrarPedido: async () => ({ ok: true }),
+            autorPediuParaParar: async () => ({ ok: true }),
             cancelarPedido: async () => ({ ok: true }),
             excluirAgora: async () => ({ ok: true }),
           }}
@@ -1374,6 +1394,11 @@ export function Vitrine({ tela }: { tela: Tela }) {
       );
   }
 }
+
+// S4: o sim do autor na vitrine sempre dá certo.
+const CONSENTIMENTO_FALSO = {
+  consentirAutor: async () => ({ ok: true as const }),
+};
 
 // S2: QR falso (o de verdade vem do Supabase como SVG em data:).
 const CADASTRO_FALSO = {

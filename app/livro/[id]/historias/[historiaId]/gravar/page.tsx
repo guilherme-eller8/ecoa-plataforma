@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { TelaGravarMais } from "@/components/telas/tela-gravar-mais";
+import { autorConsentiu } from "@/lib/livro/dados";
 import { historiaParaGravarMais } from "@/lib/historias/dados";
-import { livroDaPagina } from "@/lib/livro/acesso";
+import { livroDaPagina, nomeDoAutor } from "@/lib/livro/acesso";
 import { acoesDoLivro } from "../../../ligar-acoes";
 
 export const metadata: Metadata = { title: "Gravar mais · Ecoa Memórias" };
@@ -28,15 +29,22 @@ async function GravarMais({
   id: string;
   historiaId: string;
 }) {
-  const { podeEscrever } = await livroDaPagina(id);
+  const { livro, podeEscrever } = await livroDaPagina(id);
   const historia = await historiaParaGravarMais(id, historiaId);
   if (!historia) notFound();
+  const acoes = acoesDoLivro(id);
   return (
     <TelaGravarMais
       livroId={id}
       historia={historia}
       podeEscrever={podeEscrever}
-      acoes={acoesDoLivro(id).audios}
+      acoes={acoes.audios}
+      autor={{
+        nome: nomeDoAutor(livro),
+        consentiu: autorConsentiu(livro),
+        revogou: Boolean(livro.autor_consentimento_revogado_em),
+      }}
+      consentimento={acoes.consentimento}
     />
   );
 }

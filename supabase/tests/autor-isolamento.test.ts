@@ -112,12 +112,29 @@ describe("dono e privilégios de porta_autor (T29)", () => {
         ...["id", "book_id", "token_hash", "revogado_em"].map(
           (c) => `author_access.${c}:SELECT`,
         ),
-        ...["id", "autor_nome", "autor_apelido", "autor_consentimento_em"].map(
-          (c) => `books.${c}:SELECT`,
-        ),
-        ...["autor_consentimento_em", "autor_consentimento_versao"].map(
-          (c) => `books.${c}:UPDATE`,
-        ),
+        // S4 (T68): a porta só registra o próprio sim no histórico.
+        ...[
+          "autor_nome",
+          "book_id",
+          "origem",
+          "texto_sha256",
+          "tipo",
+          "versao",
+        ].map((c) => `autor_consentimentos.${c}:INSERT`),
+        ...[
+          "id",
+          "autor_nome",
+          "autor_apelido",
+          "autor_consentimento_em",
+          "autor_consentimento_versao",
+          "autor_consentimento_revogado_em",
+        ].map((c) => `books.${c}:SELECT`),
+        ...[
+          "autor_consentimento_em",
+          "autor_consentimento_versao",
+          "autor_consentimento_origem",
+          "autor_consentimento_revogado_em",
+        ].map((c) => `books.${c}:UPDATE`),
         ...["id", "book_id", "caminho"].map((c) => `photos.${c}:SELECT`),
         ...[
           "id",

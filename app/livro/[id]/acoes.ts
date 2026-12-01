@@ -36,11 +36,14 @@ import { fraseDoErro } from "@/lib/erros-banco";
 import type { Acao } from "@/lib/eventos-acoes";
 import { registrarEvento } from "@/lib/eventos";
 import { hashDoToken, tokenDoLink, urlAutor, urlFamilia } from "@/lib/links";
+import { provaDoConsentimento } from "@/lib/autor/consentimento";
 import {
   livroDaAcao,
   configuracaoDo,
+  nomeDoAutor,
   type LivroComAcesso,
 } from "@/lib/livro/acesso";
+import { autorConsentiu } from "@/lib/livro/dados";
 import {
   marcar,
   ehPasso,
@@ -788,6 +791,23 @@ export async function trocarLinkDoAutor(
   return r;
 }
 
+// ── Sim do autor na conversa (S4, P88, T68) ──────────────────────────────
+// O autor toca "Sim, pode guardar" no celular do membro. O banco guarda a versão, o hash do
+// texto, a origem, quem segurava o celular e o nome do autor no histórico (só insert).
+
+export async function consentirAutor(livroId: string): Promise<Resposta> {
+  const c = await paraEscrever(livroId);
+  if (ehErro(c)) return c;
+  const { data, error } = await c.supabase.rpc("consentir_pelo_autor", {
+    p_livro: c.livro.id,
+    ...provaDoConsentimento(),
+  });
+  if (error) return falhou(error);
+  if (data === "novo") evento(c, "autor_consentiu", { origem: "conversa" });
+  atualizar(livroId);
+  return { ok: true };
+}
+
 // ── Áudios recebidos (prompt 5A) ─────────────────────────────────────────
 // A linha nasce "enviando" com a sessão (a RLS confere membro e plano); o servidor assina o
 // upload só daquele caminho; ao fim, confere o objeto no Storage e confirma com a chave
@@ -905,6 +925,13 @@ export async function prepararAudios(
     : (conversa?.loteId ?? (v.data.length > 1 ? crypto.randomUUID() : null));
   const origem: OrigemAudio =
     conversa || extra?.gravado ? "conversa" : lote ? "lote" : "upload";
+  // S4 (P88): conversa (e Gravar mais) só com o sim do autor na versão atual. O banco confere
+  // de novo (RLS); aqui a frase sai certa em vez do erro genérico de RLS.
+  if (origem === "conversa" && !autorConsentiu(c.livro))
+    return {
+      ok: false,
+      mensagem: `Falta o sim de ${nomeDoAutor(c.livro)}. Abra Gravar conversa e passe o celular.`,
+    };
   // Prompt 7: todo lote leva o total e a posição (o banco sabe quando chegaram todos).
   // Conversa de app antigo, sem o total: 1 parte por vez, a parte que vier é a última.
   const parte = conversa?.parte ?? 1;

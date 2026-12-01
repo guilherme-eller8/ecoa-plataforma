@@ -147,3 +147,12 @@ export async function vencerPlano(db: PGlite, livro: string) {
     [livro],
   );
 }
+
+/** O sim do autor na versão atual, direto no banco (S4): para testes que gravam conversa. */
+export async function consentirAutor(db: PGlite, livro: string, versao = 3) {
+  await db.query(
+    `update public.books set autor_consentimento_em = now(), autor_consentimento_versao = $2,
+       autor_consentimento_origem = 'link_autor' where id = $1`,
+    [livro, versao],
+  );
+}

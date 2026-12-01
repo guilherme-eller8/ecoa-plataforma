@@ -28,6 +28,10 @@ export type LivroDaTela = {
   podeEscrever: boolean;
   ehResponsavel: boolean;
   iaConfirmada: boolean; // o responsável já confirmou o processamento com IA (P41)
+  // S4 (P88): o próprio autor disse sim na versão atual do texto (pelo link ou na conversa).
+  autorConsentiu: boolean;
+  // O autor pediu para parar (revogação, T68): a conversa não oferece o botão do sim.
+  autorRevogou: boolean;
 };
 
 export type PerguntaDaTela = {
@@ -179,6 +183,11 @@ export type AcoesAudios = {
   ) => Promise<Resposta<AudioPreparado[]>>;
   reassinarAudio: (id: string) => Promise<Resposta<AudioPreparado>>;
   confirmarAudio: (id: string) => Promise<Resposta>;
+};
+
+/** S4 (P88): o autor toca "Sim, pode guardar" no celular do membro. */
+export type AcoesConsentimentoAutor = {
+  consentirAutor: () => Promise<Resposta>;
 };
 
 /** P69: arquivar tira o áudio das listas (nunca o apaga); desarquivar o devolve. */
