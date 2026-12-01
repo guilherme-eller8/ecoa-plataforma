@@ -2,7 +2,7 @@
 
 Aplicação de `docs/seguranca/checklist.md` à plataforma. A correção sai em prompts (S0 a S11) no fim de `docs/prompts.md`.
 
-> **Documento sensível.** Lista brechas ainda abertas. Só deve subir para o GitHub com o repositório privado (item I7).
+> **Documento sensível.** Lista brechas ainda abertas. Publicado com o repositório ainda público por decisão do Guilherme em 01/12/2026: o case está num hackathon; o repositório fica privado assim que sair o resultado (item I7). Enquanto isso, o Asaas não sai do sandbox antes do S5 (item J3).
 
 ## Escopo e método
 
@@ -214,7 +214,7 @@ Dos 69 itens abertos: 4 crítica, 15 alta, 27 média, 23 baixa.
 | I4 | Código com segredo marcado `server-only` | OK | — | Duas exceções sem risco (`lib/ai/transcricao/index.ts` e uma ação `"use server"`) | — |
 | I5 | Variáveis sensíveis e separadas por ambiente | OK | — | Todas `sensitive`; chave secreta do Supabase, IA, Resend e Asaas só em Production | — |
 | I6 | Preview isolado da produção (banco e segredos) | PARCIAL | Média | Preview usa o mesmo projeto Supabase e os mesmos segredos de link e QR; o login da Vercel na frente do Preview segura o grosso | S7 |
-| I7 | Repositório privado | FALTA | Crítica | `visibility: public`. Expõe a arquitetura de segurança (funções, limites, roteiro de incidente), nomes reais do design partner e da família dele e, se subir, esta auditoria | S0 |
+| I7 | Repositório privado | FALTA | Crítica | `visibility: public`. Expõe a arquitetura de segurança (funções, limites, roteiro de incidente), nomes reais do design partner e da família dele e esta auditoria. Mantido público até o resultado do hackathon (decisão do Guilherme, 01/12/2026) | S0 |
 | I8 | Troca de cada segredo documentada e ensaiada | PARCIAL | Média | O roteiro de incidente cita; Asaas tem `_ANTERIOR`; sem passo a passo por segredo | S10 |
 | I9 | Chave de API com escopo e teto mínimos | VERIFICAR | Média | Resend "só envio" (`.env.example`); Anthropic e ElevenLabs a conferir | S0 |
 | I10 | Modo dev da fila nunca na nuvem | OK | — | Trava de `INNGEST_DEV` | — |
