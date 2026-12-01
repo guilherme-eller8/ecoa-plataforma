@@ -138,6 +138,16 @@ const TELAS = {
   "compra-outro-aparelho": "/styleguide/compra-outro-aparelho",
   "compra-esperando": "/styleguide/compra-esperando",
   "admin-compras": "/styleguide/admin-compras",
+  // Prompt 15: LGPD
+  termos: "/styleguide/termos",
+  privacidade: "/styleguide/privacidade",
+  aceitar: "/styleguide/aceitar",
+  baixar: "/styleguide/baixar",
+  "baixar-vazio": "/styleguide/baixar-vazio",
+  "configuracoes-dados": "/styleguide/configuracoes-dados",
+  "livro-exclusao": "/styleguide/livro-exclusao",
+  "admin-exclusoes": "/styleguide/admin-exclusoes",
+  "player-removido": "/styleguide/player-removido",
 };
 
 // Exceção do PRD (Design e experiência, regras do autor): a pergunta para o autor tem no

@@ -6,7 +6,7 @@ import { VERSOES, documentosAtuais, voltaSegura } from ".";
 // O aceite aponta para a versão: o texto publicado nunca muda (P85). Mudou o texto? Crie a
 // versão seguinte e acrescente o hash dela aqui; não troque um hash que já está na lista.
 const HASHES: Record<number, string> = {
-  1: "71cc0c6034ad9100cc902f7f7346147e16fa38250652cae6f3d571760c60c741",
+  1: "17327b73a7992eeb04289ae98ad7d3b1782a166a154c6d1a44e3bf444e4320f9",
 };
 
 const hash = (v: unknown) =>

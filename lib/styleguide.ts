@@ -152,6 +152,18 @@ export const TELAS = [
   "compra-outro-aparelho",
   "compra-esperando",
   "admin-compras",
+  // Prompt 15: LGPD (P85, P86, P87)
+  "termos",
+  "privacidade",
+  "aceitar",
+  "baixar",
+  "baixar-vazio",
+  "configuracoes-dados",
+  "configuracoes-dados-cofacilitador",
+  "livro-exclusao",
+  "admin-exclusoes",
+  "admin-exclusoes-vazia",
+  "player-removido",
 ] as const;
 export type Tela = (typeof TELAS)[number];
 

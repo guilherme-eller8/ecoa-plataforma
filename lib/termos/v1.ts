@@ -8,7 +8,7 @@ import type { Documentos } from "./tipos";
 
 export const V1: Documentos = {
   versao: 1,
-  data: "4 de dezembro de 2026",
+  data: "1º de dezembro de 2026",
   termos: [
     {
       titulo: "O que é a Ecoa",

@@ -176,7 +176,9 @@ export function TelaLivro({
           </Link>
         </div>
         {/* Voltar ao livro sem procurar o e-mail de acesso: uma vez por aparelho. */}
-        <PorNaTelaInicial frase="Para voltar ao livro com 1 toque, ponha o Ecoa na tela inicial." />
+        {exclusao ? null : (
+          <PorNaTelaInicial frase="Para voltar ao livro com 1 toque, ponha o Ecoa na tela inicial." />
+        )}
         {resumo.audios ? (
           <Link
             href={`${base}/audios`}
