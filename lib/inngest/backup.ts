@@ -5,6 +5,7 @@ import "server-only";
 // Os passos devolvem só caminhos (ids) e números (T36). Detalhes em docs/seguranca/backup.md.
 import { NonRetriableError, cron } from "inngest";
 import { diaBrasilia } from "@/lib/aderencia/calculo";
+import { diagnosticoEnvBackup } from "@/lib/backup/config";
 import { copiarLote, hashes } from "@/lib/backup/copiar";
 import {
   PASTA_EXCLUIDOS,
@@ -133,17 +134,26 @@ export const backupCopiarFn = inngest.createFunction(
       Boolean(armazemBackup()),
     );
     if (!configurado) {
+      // Só os nomes das variáveis, nunca os valores.
+      const { faltam, invalidas } = diagnosticoEnvBackup(process.env);
       await step.run("avisar-sem-configuracao", () =>
         avisarUmaVezPorDia(
           "backup-desligado",
           "backup dos arquivos desligado",
           [
-            "Faltam as variáveis R2_* na Vercel (Production).",
+            ...(faltam.length
+              ? [`Faltam na Vercel (Production): ${faltam.join(", ")}.`]
+              : []),
+            ...(invalidas.length
+              ? [
+                  `Fora do formato: ${invalidas.join(", ")}. O Access Key ID do R2 tem 32 letras e números e o Secret, 64 (não use o "Token value").`,
+                ]
+              : []),
             "Os áudios estão sem cópia fora do Supabase.",
           ],
         ),
       );
-      return { configurado: false };
+      return { configurado: false, faltam, invalidas };
     }
 
     const plano = await step.run("planejar", async () => {
