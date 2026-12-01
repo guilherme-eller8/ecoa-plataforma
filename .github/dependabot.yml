@@ -1,0 +1,24 @@
+# S0 (auditoria de 01/12/2026, N3): atualizações de dependência por PR, toda segunda.
+# Os alertas de vulnerabilidade e as correções automáticas de segurança se ligam em
+# Settings → Code security (ver docs/seguranca/s0-checklist.md).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 5
+    groups:
+      menores:
+        update-types: [minor, patch]
+    ignore:
+      # Versões fixas de propósito (auditoria N1): sobem só por prompt, com teste.
+      - dependency-name: next
+      - dependency-name: eslint-config-next
+      - dependency-name: sharp
+      - dependency-name: client-zip
+      - dependency-name: react
+      - dependency-name: react-dom
