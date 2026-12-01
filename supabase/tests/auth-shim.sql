@@ -49,5 +49,6 @@ create table storage.objects (
   name text not null,
   metadata jsonb,
   created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
   unique (bucket_id, name)
 );

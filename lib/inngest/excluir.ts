@@ -17,6 +17,7 @@ import {
   type DepsExclusao,
 } from "@/lib/exclusao/executar";
 import { clienteAdmin } from "@/lib/supabase/admin";
+import { marcarExclusaoNoBackup } from "./backup";
 import { inngest } from "./cliente";
 
 export const EVENTO_EXCLUIR_LIVRO = "livro/excluir";
@@ -128,6 +129,10 @@ export const excluirLivroFn = inngest.createFunction(
       if (error) throw new Error(error.message);
       return { apagou: data === true };
     });
+
+    // 2b. Backup (S1): marca no R2 que o livro saiu; a purga diária apaga a cópia depois da
+    // trava de BACKUP_TRAVA_DIAS. Antes do Storage: se parar aqui, nada se perdeu.
+    await step.run("backup-marca", () => marcarExclusaoNoBackup(livro));
 
     // 3. Storage, bucket a bucket (o Supabase não deixa apagar storage.objects por SQL).
     const deps = depsReais();

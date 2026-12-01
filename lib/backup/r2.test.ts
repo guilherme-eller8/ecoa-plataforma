@@ -1,0 +1,102 @@
+import { describe, expect, it } from "vitest";
+import { lerEnvBackup } from "./config";
+import { ErroR2, clienteR2, lerPaginaDaLista } from "./r2";
+
+const env = lerEnvBackup({
+  R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
+  R2_ACCESS_KEY_ID: "chaveidtesteabcdef",
+  R2_SECRET_ACCESS_KEY: "segredo-de-teste-com-mais-de-32-caracteres",
+  R2_BUCKET: "ecoa-backup",
+})!;
+
+describe("lerEnvBackup", () => {
+  it("sem alguma variável, ou fora do formato, o backup fica desligado", () => {
+    expect(env).not.toBeNull();
+    expect(lerEnvBackup({})).toBeNull();
+    expect(lerEnvBackup({ R2_ACCOUNT_ID: "x", R2_BUCKET: "a" })).toBeNull();
+  });
+});
+
+describe("lerPaginaDaLista", () => {
+  it("lê chave, tamanho, data e a próxima página", () => {
+    const xml = `<ListBucketResult><IsTruncated>true</IsTruncated>
+      <Contents><Key>audios/livros/a&amp;b.webm</Key><Size>12</Size><LastModified>2026-12-01T10:00:00.000Z</LastModified></Contents>
+      <Contents><Key>qr/x</Key><Size>0</Size><LastModified>2026-12-01T11:00:00.000Z</LastModified></Contents>
+      <NextContinuationToken>tok</NextContinuationToken></ListBucketResult>`;
+    expect(lerPaginaDaLista(xml)).toEqual({
+      objetos: [
+        {
+          chave: "audios/livros/a&b.webm",
+          tamanho: 12,
+          gravadoEm: "2026-12-01T10:00:00.000Z",
+        },
+        { chave: "qr/x", tamanho: 0, gravadoEm: "2026-12-01T11:00:00.000Z" },
+      ],
+      proxima: "tok",
+    });
+  });
+});
+
+describe("clienteR2", () => {
+  it("grava assinado, sem sobrescrever, com md5 e sha256", async () => {
+    let pedido: Request | null = null;
+    const r2 = clienteR2(env, async (req) => {
+      pedido = req as Request;
+      return new Response(null, { status: 200 });
+    });
+    const r = await r2.gravar("audios/livros/x/a b.webm", new Uint8Array([1]), {
+      tipo: "audio/webm",
+      md5: "md5",
+      sha256: "abc",
+    });
+    expect(r).toBe("gravado");
+    const p = pedido as unknown as Request;
+    expect(p.method).toBe("PUT");
+    expect(p.url).toBe(
+      "https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com/ecoa-backup/audios/livros/x/a%20b.webm",
+    );
+    expect(p.headers.get("if-none-match")).toBe("*");
+    expect(p.headers.get("content-md5")).toBe("md5");
+    expect(p.headers.get("x-amz-meta-sha256")).toBe("abc");
+    expect(p.headers.get("authorization")).toMatch(/^AWS4-HMAC-SHA256 /);
+  });
+
+  it("412 = já existia; outro erro vira ErroR2 sem corpo", async () => {
+    const r2 = clienteR2(
+      env,
+      async () => new Response("segredo", { status: 412 }),
+    );
+    expect(
+      await r2.gravar("k", new Uint8Array(), {
+        tipo: "x",
+        md5: "",
+        sha256: "",
+      }),
+    ).toBe("existia");
+    const r2b = clienteR2(
+      env,
+      async () => new Response("segredo", { status: 403 }),
+    );
+    const erro = await r2b
+      .gravar("k", new Uint8Array(), { tipo: "x", md5: "", sha256: "" })
+      .catch((e) => e);
+    expect(erro).toBeInstanceOf(ErroR2);
+    expect(String(erro.message)).toBe("r2_gravar_403");
+  });
+
+  it("lista todas as páginas", async () => {
+    let n = 0;
+    const r2 = clienteR2(env, async (req) => {
+      const url = new URL((req as Request).url);
+      n++;
+      const segunda = url.searchParams.get("continuation-token") === "t2";
+      return new Response(
+        `<r><IsTruncated>${segunda ? "false" : "true"}</IsTruncated>
+         <Contents><Key>${segunda ? "b" : "a"}</Key><Size>1</Size><LastModified>2026-12-01T00:00:00Z</LastModified></Contents>
+         ${segunda ? "" : "<NextContinuationToken>t2</NextContinuationToken>"}</r>`,
+      );
+    });
+    expect((await r2.listar()).map((o) => o.chave)).toEqual(["a", "b"]);
+    expect(n).toBe(2);
+  });
+});

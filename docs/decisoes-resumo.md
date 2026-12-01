@@ -160,3 +160,4 @@ Decisão nova aprovada: entra no fim da tabela em `docs/decisoes.md` **e** ganha
 - **T62** `aceites` só insert; `payments.termos_versao`; aceite da compra dentro de `compra_registrar`.
 - **T63** Pacote por rota GET: lista do banco, hash no link, `client-zip` em streaming, `Content-Length` certo; nada guardado.
 - **T64** Exclusão numa transação com GUC `ecoa.excluir_livro`; códigos em `qr_codigos_extintos`; Storage pela API no Inngest (3 h depois de novo) e órfãos na varredura.
+- **T65** Arquivos copiados de hora em hora no R2 (outra conta, trava de 30 dias); purga LGPD só com marca de exclusão e depois da trava; `npm run backup` ensaia e restaura.
