@@ -162,3 +162,4 @@ Decisão nova aprovada: entra no fim da tabela em `docs/decisoes.md` **e** ganha
 - **T64** Exclusão numa transação com GUC `ecoa.excluir_livro`; códigos em `qr_codigos_extintos`; Storage pela API no Inngest (3 h depois de novo) e órfãos na varredura.
 - **T65** Arquivos copiados de hora em hora no R2 (outra conta, trava de 30 dias); purga LGPD só com marca de exclusão e depois da trava; `npm run backup` ensaia e restaura.
 - **T66** Admin só com papel admin **e** sessão aal2 (TOTP); `nivelAdmin` no proxy, na sessão e em `exigirAdmin`; cadastro e código em `/entrar/segunda-etapa`.
+- **T67** CSP sem nonce (PPR): scripts inline liberados, todo o resto fechado (sem moldura, sem envio para fora do site e do Supabase); `nosniff`, `no-referrer`, Permissions-Policy, HSTS, COOP.
