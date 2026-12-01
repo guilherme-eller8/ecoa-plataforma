@@ -74,8 +74,10 @@ describe("lerPaginaDaLista", () => {
 describe("clienteR2", () => {
   it("grava assinado, sem sobrescrever, com md5 e sha256", async () => {
     let pedido: Request | null = null;
-    const r2 = clienteR2(env, async (req) => {
-      pedido = req as Request;
+    let corpo: unknown = null;
+    const r2 = clienteR2(env, async (url, init) => {
+      pedido = new Request(url as string, init);
+      corpo = init?.body;
       return new Response(null, { status: 200 });
     });
     const r = await r2.gravar("audios/livros/x/a b.webm", new Uint8Array([1]), {
@@ -93,6 +95,8 @@ describe("clienteR2", () => {
     expect(p.headers.get("content-md5")).toBe("md5");
     expect(p.headers.get("x-amz-meta-sha256")).toBe("abc");
     expect(p.headers.get("authorization")).toMatch(/^AWS4-HMAC-SHA256 /);
+    // Os bytes vão como estão (o fetch declara o Content-Length; com stream, o R2 dá 411).
+    expect(corpo).toBeInstanceOf(Uint8Array);
   });
 
   it("412 = já existia; outro erro vira ErroR2 sem corpo", async () => {
@@ -129,8 +133,8 @@ describe("clienteR2", () => {
 
   it("lista todas as páginas", async () => {
     let n = 0;
-    const r2 = clienteR2(env, async (req) => {
-      const url = new URL((req as Request).url);
+    const r2 = clienteR2(env, async (entrada) => {
+      const url = new URL(entrada as string);
       n++;
       const segunda = url.searchParams.get("continuation-token") === "t2";
       return new Response(
