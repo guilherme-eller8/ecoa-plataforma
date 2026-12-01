@@ -1,8 +1,20 @@
 import type { NextConfig } from "next";
+import { cabecalhosDeSeguranca } from "./lib/seguranca/cabecalhos";
+
+// S3 (T67): a CSP conhece o Supabase do ambiente. Produção sem a URL não sobe.
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+if (!supabaseUrl && process.env.VERCEL_ENV === "production")
+  throw new Error("Falta NEXT_PUBLIC_SUPABASE_URL para montar a CSP");
+const SEGURANCA = cabecalhosDeSeguranca({
+  supabaseUrl: supabaseUrl ?? "http://127.0.0.1:54321",
+  dev: process.env.NODE_ENV === "development",
+  previa: process.env.VERCEL_ENV === "preview",
+});
 
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
+  poweredByHeader: false, // S3 (H9): sem impressão digital do framework
   // Os prompts são lidos do disco em tempo de execução (leitura dinâmica: o tracing não vê).
   // Typst (binário nativo) e mupdf (WASM) ficam fora do bundle e vão inteiros para a função.
   serverExternalPackages: [
@@ -38,6 +50,8 @@ const nextConfig: NextConfig = {
   // O service worker nunca fica em cache: uma versão nova vale na próxima abertura.
   async headers() {
     return [
+      // S3 (H1 a H9): CSP, moldura, nosniff, Referer, permissões, HSTS e COOP em toda rota.
+      { source: "/:path*", headers: SEGURANCA },
       // Player do QR: a URL assinada do áudio nunca fica em cache de ninguém.
       {
         source: "/ouvir/:path*",

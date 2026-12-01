@@ -283,3 +283,117 @@ Aceite: o teste ponta a ponta passa em produção, e eu recebo a checklist marca
 ## Depois do prompt 15
 
 Com os parceiros de design usando, registre toda vez que precisar intervir manualmente. Cada intervenção repetida vira o próximo prompt.
+
+## Segurança antes da ceia (auditoria de 01/12/2026)
+
+A auditoria de segurança e LGPD de 01/12/2026 (153 controles em 17 áreas) virou 12 prompts em 3 portões. Estes 5 precisam estar prontos **até 20/12**: a ceia é o pico de voz que não se grava de novo. Os outros (S5 a S11) saem antes de vender e na onda 2. Os ids entre parênteses (L4, D4…) são os controles da auditoria.
+
+Regras comuns aos cinco: um prompt por sessão; o Gate de fim de tarefa do `CLAUDE.md` vale para todos; toda mudança de banco mostra o SQL de subida e o de reversão e espera o OK; nenhum segredo no repositório, que está **público** até o fim do hackathon (o texto destes prompts não pode citar valor, id de projeto nem e-mail).
+
+## Prompt S0. Fechar as portas de configuração, sem código
+
+```
+Leia CLAUDE.md, docs/decisoes-resumo.md (T39, T21), docs/decisoes/dominio.md e docs/lgpd/roteiros.md §4. Nada de código de produto.
+
+Objetivo: fechar o que é só configuração de conta, plano e domínio. 2 dos 4 críticos e um terço do que está em aberto se fecham aqui.
+
+1. Faça você o que as ferramentas permitem, e confira o estado antes de mudar:
+   a. GitHub: ligar alertas do Dependabot e as atualizações automáticas de segurança (N3).
+   b. Supabase, só leitura: plano da organização, número de fatores de MFA, avisos de segurança (get_advisors).
+   c. Vercel, só leitura: plano, proteção do Preview, domínios ligados ao projeto, variáveis por ambiente (só nomes).
+2. Escreva docs/seguranca/s0-checklist.md: uma linha por item que só o Guilherme faz, com onde clicar, o valor exato a configurar, por que importa (1 frase) e uma caixa [ ]. Agrupe por conta, em ordem de dano:
+   - Conta Google do fundador: chave de acesso (passkey) + 2 códigos de backup no papel. Ela recupera todas as outras (Q1).
+   - 2FA em GitHub, Vercel, Supabase, Cloudflare, Resend, Inngest, Anthropic, ElevenLabs, Asaas e registro.br (Q1).
+   - Supabase: plano Pro (backup diário de 7 dias, fim da pausa por inatividade; L3, L6); no Auth: URLs de redirect exatas, sem curinga largo (D6); link por e-mail com validade de até 1 h (D7); proteção de senha vazada (D8); rotação de refresh token com intervalo de reuso de 10 s (D9); limite de sessão por inatividade (D10); MFA TOTP ligado (pré-requisito do S2); API expondo só o schema public (E12).
+   - registro.br: renovação por 5 anos com renovação automática, DNSSEC, trava de transferência e titular e herdeiro anotados (O1, O2).
+   - DNS: registro DMARC em _dmarc com p=quarantine e rua para a caixa de privacidade (O4).
+   - Vercel: confirmar que o Preview segue atrás de login; o Pro fica para antes do 1º pagante (T39, L7).
+   - Chaves de API: Resend só envio; teto rígido de gasto na Anthropic e na ElevenLabs (I9, J5).
+   - Contratos (DPA) aceitos e guardados FORA do repositório: Anthropic, ElevenLabs, AssemblyAI, Resend, Vercel, Inngest, Supabase, Google, Cloudflare. Pedir retenção zero onde o plano permitir (A6, C7).
+   - Encarregado: o Guilherme como encarregado e privacidade@ com caixa que alguém lê (A2).
+   - Revisão jurídica de termos e política marcada com data (A9).
+   - Continuidade: cofre de senhas com acesso de emergência para uma pessoa de confiança (Q2).
+   - Lembrete com data: tornar o repositório privado no fim do hackathon (I7).
+3. Para cada item, diga como conferir depois (o comando ou a tela). O que eu marcar, você confere na sessão seguinte.
+
+Aceite: Dependabot ligado e conferido pela API; checklist no repositório, sem nenhum valor secreto, com cada item ligado ao controle da auditoria.
+```
+
+## Prompt S1. Cópia dos áudios e ensaio de restauração
+
+```
+Leia CLAUDE.md, docs/mapa.md (Jobs, LGPD › Exclusão, Storage), docs/decisoes-resumo.md (T27, T36, T45, T50, T64), lib/exclusao/executar.ts e lib/inngest/excluir.ts. Decisão aprovada: a cópia fica no Cloudflare R2 (uma conta fora do Supabase).
+
+Problema: o backup do banco não leva o Storage. Um erro, um bug de exclusão ou uma conta invadida apaga a voz que não se grava de novo (L4, L5).
+
+1. Desenho (plano curto, sem revisores: não mexe em RLS nem em token; a função nova de leitura passa pelo SQL antes):
+   - Bucket R2 privado com bucket lock de 30 dias em todo prefixo: nem a chave da Vercel apaga nem sobrescreve uma cópia antes de 30 dias.
+   - Chave: {bucket}/{caminho no Storage}. Objeto que já existe no R2 não é regravado (o lock recusaria). O recorte do QR, que é regravado no mesmo caminho, entra com o updated_at no nome.
+   - Função privada servico_objetos_para_copia(p_depois timestamptz, p_limite int): nome, bucket, tamanho e updated_at de storage.objects nos 6 buckets de BUCKETS_DO_LIVRO, por ordem estável. Só service_role executa.
+   - Inngest backup-copiar, de hora em hora e só em produção (inngestAtendeAqui): lista o R2, compara, copia o que falta em passos de até 50 arquivos, confere o sha256 depois de gravar e devolve só contagens (T36). Falha grava job_falhou; 2 horas sem cópia com arquivo novo pendente vira alerta em lib/inngest/alertas.ts.
+   - LGPD: na varredura diária, apaga do R2 os prefixos livros/{id}/ de livro excluído quando o lock já venceu. A política v2 (S6) vai dizer "cópias de segurança apagadas em até 30 dias depois da exclusão".
+   - Cliente S3 pequeno (aws4fetch), atrás de uma interface injetável (lib/backup/r2.ts) para o teste. Variáveis R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY e R2_BUCKET em lib/env-backup.ts, só em Production; sem elas, o backup fica desligado e avisa uma vez.
+2. Restauração: scripts/backup/restaurar.ts, que roda local com as variáveis, recebe --livro <id> ou --tudo, por padrão --ensaio (baixa do R2, confere o sha256 contra o Storage e mede o tempo, sem gravar nada) e com --gravar devolve ao Storage só o que falta (nunca sobrescreve).
+3. Testes (Vitest): diferença entre listas, nome do QR com versão, não regravar, apagar só depois do lock e só livro excluído, sha256 diferente vira erro, sem variáveis não faz nada.
+4. docs/seguranca/backup.md: o que é copiado, RPO (1 h), RTO medido no ensaio, como restaurar um livro e tudo, como girar a chave do R2, e o roteiro de ensaio mensal.
+
+Aceite: depois do merge, a 1ª execução em produção copia 100% dos objetos; o ensaio de 1 livro confere todos os sha256 e o tempo fica anotado em backup.md; tentar apagar uma cópia com a chave da Vercel falha.
+```
+
+## Prompt S2. Segunda etapa no login do admin
+
+```
+Leia CLAUDE.md, docs/mapa.md (Rotas, Padrões), lib/sessao.ts, lib/rotas.ts, proxy.ts, app/entrar/ e app/auth/. Pré-requisito do S0: MFA TOTP ligado no Supabase.
+
+Problema: admin é só um e-mail. Quem tomar esse e-mail executa exclusões e vê todos os livros (D4). Hoje há 0 fator de MFA em produção.
+
+1. Regra: admin = app_metadata.role === "admin" E claims.aal === "aal2". Uma função pura (lib/acesso-admin.ts) decide entre "admin", "falta_segunda_etapa" e "nao_admin"; usuarioAtual, exigirAdmin e o proxy usam a mesma função. Sem aal2, admin conta como usuário comum em todo lugar (inclusive no aceite dos termos).
+2. Proxy: /admin/* com role admin e aal1 vai para /entrar/segunda-etapa?volta=… (voltaSegura); quem não é admin continua vendo 404.
+3. /entrar/segunda-etapa (sessão obrigatória, sem cache nem índice):
+   - Sem fator verificado: cadastrar o app autenticador (QR do Supabase e o código em texto para copiar), confirmar com 6 dígitos e sugerir um 2º aparelho.
+   - Com fator: só o campo de 6 dígitos, com teclado numérico e autocomplete="one-time-code".
+   - Tudo por ação do servidor (mfa.enroll, challenge e verify com clienteSessao); a sessão sobe para aal2 pelos cookies. Erro: frase curta, sem detalhe.
+   - Fator não verificado que sobrou de tentativa anterior é removido antes de cadastrar outro.
+4. Eventos admin_segunda_etapa_ok e admin_segunda_etapa_falhou (só ids), linha em lib/eventos-acoes.ts.
+5. docs/lgpd/roteiros.md, nova seção "Perdi o celular do autenticador": remover o fator pelo painel do Supabase, com a conta Google protegida por chave de acesso, e cadastrar de novo.
+6. Testes: decisão pura (role x aal), rotas.test.ts com aal1 e aal2, e e2e da tela no styleguide (cadastrar e digitar o código). Gate de design na tela nova.
+
+Aceite: no celular, entro como admin, sou levado à segunda etapa, cadastro o autenticador e entro no /admin; numa sessão nova sem o código, /admin não abre e nenhuma ação do admin responde.
+```
+
+## Prompt S3. Cabeçalhos de segurança e CSP
+
+```
+Leia CLAUDE.md, AGENTS.md, node_modules/next/dist/docs/01-app/02-guides/content-security-policy.md, next.config.ts, proxy.ts e lib/rotas.ts.
+
+Problema: produção sem CSP, sem trava contra moldura, sem nosniff e sem Permissions-Policy (H1 a H9). Os cookies de sessão do Supabase são legíveis por JS, então um XSS futuro vira roubo de sessão.
+
+Restrição de arquitetura: CSP com nonce exige renderização dinâmica em todas as páginas e é incompatível com o PPR de cacheComponents (docs do Next). Proposta, a registrar como decisão nova: CSP sem nonce, com script-src 'self' 'unsafe-inline' (os payloads inline do RSC) e todo o resto fechado, para que um script injetado não consiga mandar nada para fora: connect-src, img-src e media-src só para a própria origem, o Supabase (https e wss) e blob:/data: onde a tela precisa. Se o Guilherme recusar, pare.
+
+1. lib/seguranca/cabecalhos.ts (puro, testado) monta os cabeçalhos a partir de envPublico (URL do Supabase):
+   - Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' (+ 'unsafe-eval' só em dev); style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: <supabase>; media-src 'self' blob: <supabase>; connect-src 'self' <supabase> wss://<host do supabase>; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self' + o Checkout do Asaas e o Google (conferir os redirects reais de app/comprar e de /entrar); frame-ancestors 'none'; upgrade-insecure-requests.
+   - X-Frame-Options: DENY; X-Content-Type-Options: nosniff; Referrer-Policy: strict-origin-when-cross-origin no site inteiro (as páginas com token continuam com no-referrer); Permissions-Policy: microphone=(self), camera=(), geolocation=(), payment=(), usb=(); Strict-Transport-Security: max-age=63072000; includeSubDomains; preload.
+2. Aplicar em next.config.ts headers() com source /:path*, sem tirar os cabeçalhos que já existem (/ouvir, /sw.js); poweredByHeader: false (H9).
+3. Primeiro deploy de prévia com Content-Security-Policy-Report-Only. Percorrer no Playwright, contra o deploy de prévia: entrar, home do livro, gravar conversa (microfone), editor, montar e folhear, /a, /f, /m, /o, /ouvir e /comprar. Zero violação no console; só então trocar para a CSP que bloqueia.
+4. Testes: valores de cada cabeçalho, nenhuma origem curinga e e2e que confere os cabeçalhos numa página.
+5. Entrada no docs/mapa.md (Padrões › Cabeçalhos) e decisão T nova.
+
+Aceite: curl -sI na produção mostra os 7 cabeçalhos; a página não abre dentro de um <iframe> de outro site; o fluxo inteiro roda no celular sem erro de CSP no console.
+```
+
+## Prompt S4. Consentimento do próprio autor no modo conversa [EGM]
+
+```
+Leia CLAUDE.md, docs/decisoes.md (P2, P8, P41, P85; grep -n), docs/designs/lgpd.md §11.1 e a migration 20261114120000_gravador_autor.sql (autor_consentir). Decisão aprovada: no modo conversa, o próprio autor dá um toque. Use o EGM (mexe em schema e no consentimento).
+
+Problema: no modo conversa, o centro do produto, só o responsável confirma que o autor sabe. Voz é dado sensível; a LGPD pede o consentimento específico e destacado do titular (C1). Também: a revogação não tem efeito definido (B4) e a mensagem de criança não pede a declaração do adulto (C3).
+
+1. Antes da 1ª conversa de um livro sem consentimento do autor: tela "Passe o celular para {apelido}", com uma frase grande em Newsreader ("Sua voz e suas histórias vão virar um livro da família. Pode guardar?") e um botão "Pode guardar minha voz". Embaixo, em texto pequeno: "Ainda não" (volta) e o link da privacidade.
+2. Banco: o mesmo autor_consentimento_em/versão de books (vale uma vez por livro, como o link do autor) mais a origem ('link_autor' | 'conversa') e quem segurava o celular (usuário). Função autor_consentir_conversa(p_livro, p_versao) só para membro do livro. A gravação de conversa só começa com o consentimento (conferido no banco, não só na tela: o mesmo 'sem_consentimento' do link do autor). Livro que já tem o consentimento pelo link não pede de novo.
+3. Livros que já gravaram conversa sem o toque: na próxima gravação, a tela aparece antes. As histórias antigas seguem (o responsável confirmou pela P41); anote a decisão.
+4. Revogação (B4): defina no design o que acontece quando o autor revoga, por e-mail, pelo roteiro (para de gravar e de processar? some do livro?) e escreva em docs/lgpd/roteiros.md.
+5. Mensagem de criança (C3): no /m, uma caixa "Sou adulto ou estou enviando por uma criança com a permissão dos pais", obrigatória, gravada com o consentimento da mensagem.
+6. Testes: RLS e função (membro de outro livro recusa; sem consentimento a gravação de conversa recusa; com o consentimento do link passa), e2e da tela no styleguide e gate de design (régua do avô de 80 anos).
+
+Aceite: num livro novo, abro Gravar conversa no celular, vejo "Passe o celular", o toque grava data, versão e origem, e a gravação começa; num livro com consentimento pelo link, não aparece.
+```

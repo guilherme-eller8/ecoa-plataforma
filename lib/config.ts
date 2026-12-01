@@ -408,3 +408,12 @@ export const ALERTA_GASTO_LIVRO_BRL = 30;
 export const ALERTA_PERDA_FALHAS = 0.05; // fração do gasto da semana
 export const ALERTA_PERDA_GASTO_MIN_BRL = 1; // abaixo desse gasto na semana, 1 falha não vira alerta
 export const ALERTA_COTA_FRACAO = 0.8; // do teto diário de IA de um livro (P54, T38)
+
+// ── Backup dos arquivos (S1, auditoria de 01/12/2026) ───────────────────
+// Cópia de hora em hora no Cloudflare R2, numa conta fora do Supabase. O bucket tem trava
+// (bucket lock) de BACKUP_TRAVA_DIAS: nem a chave da Vercel apaga uma cópia antes disso.
+export const BACKUP_TRAVA_DIAS = 30; // igual à regra de trava do bucket no R2
+export const BACKUP_LOTE_MB = 150; // bytes copiados por passo do Inngest (teto de 300 s)
+export const BACKUP_LOTE_ARQUIVOS = 40; // arquivos por passo
+export const BACKUP_MAX_POR_EXECUCAO = 1500; // o resto fica para a hora seguinte
+export const BACKUP_ATRASO_H = 2; // arquivo sem cópia há mais que isto vira alerta ao admin

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { TelaConvitesPendentes } from "@/components/telas/tela-convites-pendentes";
 import { TelaInicioAdmin } from "@/components/telas/tela-inicio-admin";
 import { TelaSemAcesso } from "@/components/telas/tela-sem-acesso";
+import { CAMINHO_SEGUNDA_ETAPA } from "@/lib/acesso-admin";
 import { nomeSeguro } from "@/lib/convite/textos";
 import { livrosDoMembro, usuarioAtual } from "@/lib/sessao";
 import { aceitouTermos } from "@/lib/termos/servidor";
@@ -23,6 +24,8 @@ export default function Inicio() {
 async function Roteador() {
   const usuario = await usuarioAtual();
   if (!usuario) redirect("/entrar");
+  // Admin entra sempre com o código do app autenticador (S2): sem ele, nem escolhe o admin.
+  if (usuario.faltaSegundaEtapa) redirect(CAMINHO_SEGUNDA_ETAPA);
   const db = await clienteSessao();
   const [livros, convites, aceitou] = await Promise.all([
     livrosDoMembro(usuario.id),

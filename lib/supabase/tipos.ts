@@ -1595,6 +1595,16 @@ export type Database = {
         Args: { p_bucket: string; p_limite: number };
         Returns: string[];
       };
+      // S1: arquivos para a cópia no R2 (só a chave secreta).
+      servico_objetos_para_copia: {
+        Args: { p_bucket: string; p_limite: number; p_nome: string };
+        Returns: {
+          bucket: string;
+          nome: string;
+          tamanho: number;
+          atualizado_em: string;
+        }[];
+      };
       admin_ativar_plano: {
         Args: { p_autor_nome: string; p_meses: number; p_responsavel: string };
         Returns: string;

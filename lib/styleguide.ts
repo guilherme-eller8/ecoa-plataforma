@@ -164,6 +164,10 @@ export const TELAS = [
   "admin-exclusoes",
   "admin-exclusoes-vazia",
   "player-removido",
+  // S2: segunda etapa do admin
+  "segunda-etapa-cadastrar",
+  "segunda-etapa-qr",
+  "segunda-etapa-codigo",
 ] as const;
 export type Tela = (typeof TELAS)[number];
 

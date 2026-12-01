@@ -90,6 +90,9 @@ export const ACOES = [
   "exclusao_pedida", // detalhes: { origem }
   "exclusao_cancelada",
   "livro_excluido", // sem livro nem ator (o livro já não existe)
+  // S2: segunda etapa do admin (código do app autenticador). Sem detalhes.
+  "admin_segunda_etapa_ok",
+  "admin_segunda_etapa_falhou",
 ] as const;
 
 export const PAPEIS = [

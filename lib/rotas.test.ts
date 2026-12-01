@@ -23,6 +23,23 @@ describe("decidirRota", () => {
     });
   });
 
+  it("admin sem a segunda etapa vai para ela, com a volta", () => {
+    const quase = { temSessao: true, ehAdmin: false, faltaSegundaEtapa: true };
+    expect(decidirRota("/admin/exclusoes", quase)).toEqual({
+      tipo: "redirect",
+      destino: "/entrar/segunda-etapa?volta=%2Fadmin%2Fexclusoes",
+    });
+    expect(decidirRota("/livro/123", quase)).toBeNull();
+    expect(decidirRota("/entrar/segunda-etapa", quase)).toBeNull();
+  });
+
+  it("segunda etapa sem sessão vai para /entrar", () => {
+    expect(decidirRota("/entrar/segunda-etapa", semSessao)).toEqual({
+      tipo: "redirect",
+      destino: "/entrar",
+    });
+  });
+
   it("quem não é admin recebe 404 em /admin", () => {
     expect(decidirRota("/admin", membro)).toEqual({ tipo: "nao_encontrado" });
   });

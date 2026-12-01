@@ -7,6 +7,7 @@ Onde cada coisa mora e os padrões que se repetem. Leia antes de procurar no rep
 | Caminho | O que é | Quem entra |
 | --- | --- | --- |
 | `/entrar`, `/auth/*` | Login (Google, link por e-mail) | público |
+| `/entrar/segunda-etapa` | Código do app autenticador do admin: cadastrar uma vez, digitar sempre (S2, T66) | admin com sessão aal1 |
 | `/` | Abre o livro mais recente; admin escolhe entre o admin e os próprios livros (Evals 1A) | sessão |
 | `/livro/[id]` | Home do livro | membro |
 | `/livro/[id]/configurar/[passo]`, `/kit`, `/configuracoes` | Configuração inicial, kit de início, ajustes | membro |
@@ -35,7 +36,7 @@ Onde cada coisa mora e os padrões que se repetem. Leia antes de procurar no rep
 | `/m/[token]` | Deixar mensagem para o livro (só escreve; prompt 12) | sem login |
 | `/a/[token]` (+ `/gravar`) | Área do autor | sem login |
 | `/ouvir`, `/ouvir/[codigo]` | Player do QR (host `ouvir.` reescreve `/` e `/{código}`) | público |
-| `/admin` (+ `/aderencia`, `/aderencia/[livro]`, `/erros`) | Admin: livros, aderência e página do cliente por livro (plano, uso, custo), erros (prompt 15, Evals 1A) | `app_metadata.role = admin` |
+| `/admin` (exige aal2, S2) (+ `/aderencia`, `/aderencia/[livro]`, `/erros`) | Admin: livros, aderência e página do cliente por livro (plano, uso, custo), erros (prompt 15, Evals 1A) | `app_metadata.role = admin` |
 | `/admin/evals` (+ `/adocao`) | Evals 1A: custo e tempo; adoção e livros para conversar | `app_metadata.role = admin` |
 | `/api/inngest` | Funções do Inngest (inclui `livro-exportar`, que gera os PDFs) | Inngest |
 | `/styleguide/[tela]` | Telas com dados falsos (gate de design) | dev ou `ECOA_STYLEGUIDE=1` |
@@ -71,6 +72,9 @@ Onde cada coisa mora e os padrões que se repetem. Leia antes de procurar no rep
   - **Aceite:** frase `FraseAceite` (`components/ui/termos.tsx`) junto do botão na compra (`compra_criar` recebe a versão; `compra_registrar` grava o aceite na aprovação) e no convite (`aceitar_termos`); `aceitouTermos()` (`lib/termos/servidor.ts`) é o portão de `livroDaPagina`, de `/` e da rota de baixar; `voltaSegura` impede redirect externo. Portas sem login linkam `LinkPrivacidade`.
   - **Baixar tudo:** `pacote_arquivos` (só responsável) lista o que o banco reconhece; `lib/pacote/dados.ts` dá nomes e textos (colunas em `colunas.ts`, conferidas no PGlite); `partes.ts` e `nomes.ts` são puros; a rota faz streaming com `client-zip` e `Content-Length` certo; hash da lista no link (409).
   - **Exclusão:** pedido em `app/livro/[id]/exclusao-acoes.ts` (só responsável; e-mail a todos os membros e ao admin); `FaixaExclusao` na home; admin executa em `/admin/exclusoes`, que dispara `livro/excluir` com `{ excluir }` (nunca `livro`: o `job_falhou` não acharia o livro). `lib/inngest/excluir.ts`: preparar (contas antes), banco (`servico_excluir_livro`, guardas abertas pelo GUC `ecoa.excluir_livro`), Storage por bucket (`lib/exclusao/executar.ts`), contas conferidas de novo, varredura de novo em 3 h. Varredura diária apaga prefixos órfãos (`storage-orfaos`). Código de QR vai para `qr_codigos_extintos`; o player diz `removido`. Guarda nova de apagar numa tabela com `book_id` precisa da porta `privado.excluindo(old.book_id)` (`lgpd.test.ts` confere).
+- **Backup no R2 (S1, T65, `docs/seguranca/backup.md`):** `lib/backup/` é puro de Next (o script usa): `plano.ts` (o que copiar, lotes, purga, restauração), `r2.ts` (S3 assinado por `aws4fetch`, única porta do R2), `copiar.ts` (md5 e sha256), `config.ts` (`R2_*`). `lib/inngest/backup.ts` copia de hora em hora e purga às 4h; `excluir.ts` grava a marca `_excluidos/{livro}` antes de apagar o Storage. Lista do Storage por `servico_objetos_para_copia` (só a chave secreta). Bucket novo com `livros/{id}/`? Entra na função SQL e em `BUCKETS_DO_LIVRO`.
+- **Admin com segunda etapa (S2, T66):** `nivelAdmin(claims)` (`lib/acesso-admin.ts`, puro) decide `admin` (papel admin e `aal2`), `falta_segunda_etapa` ou `nao_admin`; `usuarioAtual`, `exigirAdmin` e o `proxy.ts` usam a mesma função. Sem aal2, `ehAdmin` é falso em todo lugar e `/admin/*` vai para `/entrar/segunda-etapa`. Página ou ação nova do admin: sempre `exigirAdmin()`.
+- **Cabeçalhos de segurança (S3, T67):** `lib/seguranca/cabecalhos.ts` (puro) monta CSP, `X-Frame-Options`, `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy` (microfone só no site), HSTS e COOP; `next.config.ts` aplica em `/:path*`, com `poweredByHeader: false`. A CSP lista o Supabase do ambiente (https, wss e `{ref}.storage` do TUS) e o Asaas no `form-action`. Origem externa nova no navegador (fetch, imagem, áudio, formulário) = linha nova ali e no teste; senão o navegador bloqueia.
 - **Papel na tela:** `livro.ehResponsavel` esconde o que é só do responsável (P60); o banco confere com `privado.eh_responsavel`. Links novos sem login: tipo em `TipoLink` (`lib/links.ts`), token por HMAC.
 
 ## Domínios em `lib/`
