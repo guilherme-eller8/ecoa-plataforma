@@ -9,9 +9,18 @@ export class ErroR2 extends Error {
   constructor(
     readonly operacao: string,
     readonly status: number,
+    /** O <Code> do XML de erro do R2 (ex.: InvalidArgument): nunca a mensagem nem o corpo. */
+    readonly codigo: string | null = null,
   ) {
-    super(`r2_${operacao}_${status}`);
+    super(`r2_${operacao}_${status}${codigo ? `_${codigo}` : ""}`);
   }
+}
+
+/** Só o <Code> do erro, se for uma palavra (nada do resto do corpo sai daqui). */
+async function codigoDoErro(r: Response): Promise<string | null> {
+  const t = await r.text().catch(() => "");
+  const m = /<Code>([A-Za-z]{1,40})<\/Code>/.exec(t);
+  return m ? m[1] : null;
 }
 
 export type Armazem = {
@@ -88,7 +97,7 @@ export function clienteR2(
         if (prefixo) q.set("prefix", prefixo);
         if (token) q.set("continuation-token", token);
         const r = await pedir(`${base}?${q}`);
-        if (!r.ok) throw new ErroR2("listar", r.status);
+        if (!r.ok) throw new ErroR2("listar", r.status, await codigoDoErro(r));
         const pagina = lerPaginaDaLista(await r.text());
         todos.push(...pagina.objetos);
         token = pagina.proxima;
@@ -111,12 +120,12 @@ export function clienteR2(
       if (r.ok) return "gravado";
       // 412: a chave já existe; 403/409 com trava: idem. O plano não pede isso de propósito.
       if (r.status === 412) return "existia";
-      throw new ErroR2("gravar", r.status);
+      throw new ErroR2("gravar", r.status, await codigoDoErro(r));
     },
 
     async ler(chave) {
       const r = await pedir(`${base}/${codificar(chave)}`);
-      if (!r.ok) throw new ErroR2("ler", r.status);
+      if (!r.ok) throw new ErroR2("ler", r.status, await codigoDoErro(r));
       return {
         bytes: new Uint8Array(await r.arrayBuffer()),
         sha256: r.headers.get("x-amz-meta-sha256"),
@@ -128,7 +137,8 @@ export function clienteR2(
       const r = await pedir(`${base}/${codificar(chave)}`, {
         method: "DELETE",
       });
-      if (!r.ok && r.status !== 404) throw new ErroR2("apagar", r.status);
+      if (!r.ok && r.status !== 404)
+        throw new ErroR2("apagar", r.status, await codigoDoErro(r));
     },
   };
 }

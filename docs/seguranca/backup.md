@@ -27,7 +27,7 @@ A purga nunca apaga por "o livro não está mais no banco": um banco perdido nã
 1. Cloudflare → criar conta com 2FA (S0, seção 2) → **R2** → *Create bucket*: nome `ecoa-backup`, local **South America (SAM)** se disponível, senão *Automatic*. Classe Standard.
 2. No bucket → **Settings → Bucket lock rules → Add rule**: prefixo vazio (todo o bucket), *Retain for* **30 days**. Sem regra de ciclo de vida (lifecycle) apagando nada.
 3. Acesso público do bucket: **desligado** (padrão). Sem domínio público.
-4. R2 → **Manage API tokens → Create API token**: permissão **Object Read & Write**, *Specify bucket*: só `ecoa-backup`, sem expiração ou 1 ano (anote para girar). Copie o *Access Key ID* e o *Secret Access Key*, e o *Account ID* (aparece na página do R2).
+4. R2 → **Manage API tokens → Create API token**: permissão **Object Read & Write**, *Specify bucket*: só `ecoa-backup`, sem expiração ou 1 ano (anote para girar). Copie o *Access Key ID* (32 letras e números) e o *Secret Access Key* (64), e o *Account ID* (aparece na página do R2). **Não use o "Token value"**, a 1ª coisa que a tela mostra: com ele, o R2 responde 400 (`InvalidArgument`) e o app trata a variável como fora do formato.
 5. Vercel → projeto → Settings → Environment Variables, **só Production** e marcadas *Sensitive*: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET=ecoa-backup`.
 6. Redeploy da produção. Na hora seguinte, o Inngest roda `backup-copiar` sozinho; para não esperar, dispare a função pelo painel do Inngest (*Invoke*).
 7. O DPA da Cloudflare entra no S0 (seção 7).
