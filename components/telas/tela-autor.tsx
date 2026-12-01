@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Gravar } from "@/components/gravacao/gravar";
 import { Aviso } from "@/components/ui/aviso";
+import { LinkPrivacidade } from "@/components/ui/termos";
 import { Botao, classesDoBotao } from "@/components/ui/botao";
 import { IconeMicrofone, IconePausa, IconeTocar } from "@/components/ui/icones";
 import { MarcaEcoa } from "@/components/ui/marca";
@@ -85,6 +86,7 @@ function PrimeiraAbertura({
       >
         Sim, pode guardar
       </Botao>
+      <LinkPrivacidade />
       {erro ? <Aviso ok={false}>{erro}</Aviso> : null}
     </Moldura>
   );

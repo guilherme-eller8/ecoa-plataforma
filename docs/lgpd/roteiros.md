@@ -1,0 +1,41 @@
+# Roteiros de LGPD
+
+Para o admin (encarregado). O que o app faz sozinho está em `docs/designs/lgpd.md`; aqui fica o que é feito à mão. Prazo da lei para responder ao titular: **15 dias** (art. 19, II).
+
+## 1. Pedido de quem não é o responsável
+
+Autor, alguém da família ou um co-facilitador escreve para `privacidade@ecoa-memorias.com.br`.
+
+1. **Confirme quem é.** Responda pedindo um dado que só a família tem (o nome do livro, quem é o responsável, a data aproximada da compra). Nunca confirme que uma pessoa ou um livro existe antes disso.
+2. **Ache o livro** no `/admin` (pelo nome do autor) e anote o id.
+3. **Conforme o pedido:**
+   - *Cópia dos dados*: peça ao responsável que use *Baixar tudo* e repasse; se o titular não tem contato com o responsável, gere o pacote entrando como admin no livro e envie só o que é do titular (a voz e as mensagens dele).
+   - *Apagar uma mensagem ou causo*: o responsável apaga de vez (P65); se ele não puder, apague pelo painel do Supabase (linha e arquivo) e anote aqui a data.
+   - *Apagar o livro inteiro* (o autor pede): `/admin/exclusoes` → *Registrar pedido*. Avise o responsável por e-mail. Só a Ecoa cancela esse pedido.
+4. **Responda ao titular** com o que foi feito e a data.
+
+## 2. Apagar uma conta avulsa
+
+Co-facilitador que saiu de todos os livros e pede para apagar a conta:
+
+1. Confirme que a conta não é responsável de nenhum livro (`/admin`).
+2. Painel do Supabase → Authentication → o usuário → *Delete user*. As versões e propostas que ele criou ficam com o autor nulo (T31, LGPD).
+3. Responda ao titular.
+
+## 3. Incidente de segurança
+
+Vazamento, acesso indevido, link exposto, chave publicada.
+
+1. **Conter (na hora):** revogue o que vazou — troque o link (autor, família, mensagem), gire a chave (`LINKS_SEGREDO_V{n+1}`, chave secreta do Supabase, chaves de API), desative QR se preciso.
+2. **Avaliar (em até 24 h):** quais dados, de quantos livros, desde quando, quem pode ter visto. Use `events` (só ids) e os logs da Vercel e do Supabase.
+3. **Comunicar (em até 3 dias úteis, Resolução CD/ANPD nº 15/2024):** se houver risco ou dano relevante aos titulares, comunique a ANPD (formulário no site) e os titulares afetados (e-mail ao responsável de cada livro), dizendo o que aconteceu, quais dados, o que foi feito e o que a pessoa pode fazer.
+4. **Registrar:** anote aqui data, o que houve, decisão de comunicar ou não e o motivo. O registro é obrigatório mesmo sem comunicação.
+
+## 4. Antes de publicar os termos (pendências do fundador)
+
+- [ ] Razão social e CNPJ em `lib/termos/controlador.ts` (fora do texto versionado).
+- [ ] Nome do encarregado em `lib/termos/controlador.ts`.
+- [ ] Caixa de entrada real para `privacidade@ecoa-memorias.com.br`.
+- [ ] Revisão jurídica do texto de `lib/termos/v1.ts`. Mudou o texto? Vira `v2.ts` (o v1 não se edita depois de publicado).
+- [ ] Conferir nos contratos de cada operador o prazo de retenção e a garantia de transferência (cláusulas-padrão da ANPD); ElevenLabs com retenção zero, se o plano permitir.
+- [ ] Dias de backup do plano do Supabase (entra na política, seção "Por quanto tempo guardamos").

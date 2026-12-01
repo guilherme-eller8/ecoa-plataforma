@@ -2,6 +2,7 @@
 // para que redirect e 404 saiam com o status certo (dentro de <Suspense> sairiam 200).
 const PROTEGIDAS = [
   /^\/$/,
+  /^\/aceitar$/, // aceite dos termos (P85)
   /^\/livro(\/|$)/,
   /^\/admin(\/|$)/,
   /^\/compartilhar$/, // a página; o POST do share_target (/compartilhar/receber) não pede login

@@ -177,6 +177,12 @@ import {
 } from "@/components/telas/tela-folhear";
 import type { Resultado } from "@/lib/resultado";
 import { LIVROS_FALSOS, type Tela } from "@/lib/styleguide";
+import { TelaAceitar } from "@/components/telas/tela-aceitar";
+import { TelaBaixar } from "@/components/telas/tela-baixar";
+import { TelaDocumento } from "@/components/telas/tela-documento";
+import { TelaExclusoes } from "@/components/telas/tela-exclusoes";
+import { documentosAtuais } from "@/lib/termos";
+import { CONTROLADOR } from "@/lib/termos/controlador";
 
 // Dois áudios "recebidos do WhatsApp" para a tela de exemplo do Compartilhar.
 const lerDeExemplo = async () => [
@@ -1228,6 +1234,114 @@ export function Vitrine({ tela }: { tela: Tela }) {
           autor={LIVRO_JAIR.autor}
           acoes={acoesFolhearFalsas(tela === "folhear" ? 8 : 0)}
         />
+      );
+    // ── Prompt 15: LGPD ──
+    case "termos":
+    case "privacidade": {
+      const d = documentosAtuais();
+      return (
+        <TelaDocumento
+          titulo={
+            tela === "termos" ? "Termos de uso" : "Política de privacidade"
+          }
+          versao={d.versao}
+          data={d.data}
+          secoes={tela === "termos" ? d.termos : d.privacidade}
+          outro={
+            tela === "termos"
+              ? { titulo: "Política de privacidade", href: "/privacidade" }
+              : { titulo: "Termos de uso", href: "/termos" }
+          }
+          controlador={CONTROLADOR}
+        />
+      );
+    }
+    case "aceitar":
+      return <TelaAceitar aceitar={async () => ({ ok: true })} />;
+    case "baixar":
+    case "baixar-vazio":
+      return (
+        <TelaBaixar
+          livroId={LIVRO_JAIR.id}
+          autor={LIVRO_JAIR.autor}
+          partes={
+            tela === "baixar"
+              ? [
+                  { numero: 1, tamanho: "196 MB", href: "#" },
+                  { numero: 2, tamanho: "188 MB", href: "#" },
+                  { numero: 3, tamanho: "42 MB", href: "#" },
+                ]
+              : []
+          }
+        />
+      );
+    case "configuracoes-dados":
+    case "configuracoes-dados-cofacilitador":
+      return (
+        <TelaConfiguracoes
+          livro={{
+            ...LIVRO_JAIR,
+            iaConfirmada: true,
+            ehResponsavel: tela === "configuracoes-dados",
+          }}
+          nomes={NOMES_JAIR}
+          acoes={ACOES_CONFIGURACOES_FALSAS}
+          acoesDados={{
+            pedirExclusao: async () => ({ ok: true }),
+            cancelarExclusao: async () => ({ ok: true }),
+          }}
+        />
+      );
+    case "livro-exclusao":
+      return (
+        <TelaLivro
+          livro={{ ...LIVRO_JAIR, iaConfirmada: true }}
+          resumo={{
+            paraPerguntar: 4,
+            causosNovos: 0,
+            enqueteAberta: false,
+            audios: 3,
+          }}
+          guardadas={[]}
+          vitrine={{}}
+          exclusao={{ apagarEm: "11 de dezembro", doTitular: false }}
+          cancelarExclusao={async () => ({ ok: true })}
+        />
+      );
+    case "admin-exclusoes":
+    case "admin-exclusoes-vazia":
+      return (
+        <TelaExclusoes
+          pedidos={
+            tela === "admin-exclusoes"
+              ? [
+                  {
+                    livro: "0b8f3b0e-6c1a-4a4e-9a51-2f7a8e0c9d11",
+                    origem: "app",
+                    pedidaEm: "2026-11-20T15:00:00Z",
+                    podeEm: "2026-11-27T15:00:00Z",
+                    pode: true,
+                  },
+                  {
+                    livro: "5d2c7e41-90ab-4c3d-8e6f-1a2b3c4d5e6f",
+                    origem: "admin",
+                    pedidaEm: "2026-11-30T12:00:00Z",
+                    podeEm: "2026-12-07T12:00:00Z",
+                    pode: false,
+                  },
+                ]
+              : []
+          }
+          acoes={{
+            registrarPedido: async () => ({ ok: true }),
+            cancelarPedido: async () => ({ ok: true }),
+            excluirAgora: async () => ({ ok: true }),
+          }}
+        />
+      );
+    case "player-removido":
+      return (
+        <TelaPlayer estado={{ estado: "removido" }} tocou={async () => {}} />
       );
   }
 }

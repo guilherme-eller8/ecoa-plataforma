@@ -18,6 +18,14 @@ export const HORAS_VALIDADE_PIX = 48; // o Pix é cancelado depois disto
 export const MINUTOS_COMPRA_ABERTA = 30; // o mesmo aparelho volta para a compra sem cobrança
 export const COMPRA_ESPERA_MAX_MIN = 10; // a tela do cartão se atualiza sozinha até este tempo
 export const COMPRA_ATUALIZA_S = 4; // a tela lê o estado do banco a cada
+
+// LGPD (prompt 15, P85 a P87, T62 a T64). Termos e privacidade: um texto imutável por versão
+// em lib/termos/; mudou o texto? Crie a versão seguinte e suba esta (espelhado no banco).
+export const TERMOS_VERSAO = 1;
+export const CARENCIA_EXCLUSAO_DIAS = 7; // do pedido até o admin poder excluir (espelhado no banco)
+export const PACOTE_PARTE_MB = 200; // cada parte do Baixar tudo tem até isto (arquivos de até MAX_AUDIO_MB)
+export const PACOTE_PARTES_POR_HORA = 10; // partes baixadas por livro por hora
+export const EXCLUSAO_VARREDURA_DE_NOVO_H = 3; // Storage apagado de novo depois disto (upload em voo)
 export const COMPRA_CONSULTA_TELA_S = 20; // freio das consultas à API pela tela e pela volta
 export const COMPRA_CONSULTA_AVISO_S = 5; // freio das consultas à API pelo aviso
 

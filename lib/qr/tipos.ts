@@ -20,6 +20,7 @@ const Outros = z.discriminatedUnion("estado", [
   z.object({ estado: z.literal("preparando"), pedir_audio: z.boolean() }),
   z.object({ estado: z.literal("desativado") }),
   z.object({ estado: z.literal("nao_encontrado") }),
+  z.object({ estado: z.literal("removido") }), // livro excluído por pedido (P87)
   z.object({ estado: z.literal("limite") }),
 ]);
 export const OuvirQr = z.union([OkHistoria, OkMensagem, Outros]);
@@ -49,5 +50,10 @@ export type EstadoPlayer =
   | { estado: "ok"; titulo: string; ano: number | null; audioUrl: string }
   | {
       estado:
-        "preparando" | "desativado" | "nao_encontrado" | "limite" | "erro";
+        | "preparando"
+        | "desativado"
+        | "removido"
+        | "nao_encontrado"
+        | "limite"
+        | "erro";
     };

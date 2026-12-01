@@ -299,3 +299,82 @@ export function emailAlertaCompra({
     texto: `Uma compra precisa de você.\n\n${linhas}\n\nAbrir o admin: ${urlAdmin}\n\nEcoa Memórias`,
   };
 }
+
+/** Pedido de exclusão (P87): a todos os membros. Só o responsável cancela (ou a Ecoa). */
+export function emailExclusaoPedida({
+  autor,
+  apagarEm,
+  urlLivro,
+}: {
+  autor: string;
+  apagarEm: string;
+  urlLivro: string;
+}): Email {
+  const titulo = `Pediram para apagar o livro de ${autor}`;
+  const frase = `Áudios, textos, fotos e mensagens serão apagados a partir de ${apagarEm}, e os QR impressos vão parar de tocar. Quem comprou o livro pode desistir até lá.`;
+  return {
+    assunto: titulo,
+    html: moldura(escapar(titulo), escapar(frase), {
+      rotulo: "Abrir o livro",
+      url: urlLivro,
+    }),
+    texto: `${titulo}\n\n${frase}\n\nAbrir o livro: ${urlLivro}\n\nEcoa Memórias`,
+  };
+}
+
+/** Desistiram da exclusão (P87): a todos os membros. */
+export function emailExclusaoCancelada({
+  autor,
+  urlLivro,
+}: {
+  autor: string;
+  urlLivro: string;
+}): Email {
+  const titulo = `O livro de ${autor} continua`;
+  const frase = "A exclusão foi cancelada. Nada foi apagado.";
+  return {
+    assunto: titulo,
+    html: moldura(escapar(titulo), escapar(frase), {
+      rotulo: "Abrir o livro",
+      url: urlLivro,
+    }),
+    texto: `${titulo}\n\n${frase}\n\nAbrir o livro: ${urlLivro}\n\nEcoa Memórias`,
+  };
+}
+
+/** No dia da exclusão (P87): ao responsável, antes de apagar. */
+export function emailExclusaoHoje({ autor }: { autor: string }): Email {
+  const titulo = `Estamos apagando o livro de ${autor}`;
+  const frase =
+    "Como pedido, apagamos hoje os áudios, textos, fotos e mensagens do livro. Os QR impressos passam a dizer que a voz foi removida a pedido da família. Obrigado por ter contado essas histórias com a gente.";
+  const url = "https://ecoa-memorias.com.br";
+  return {
+    assunto: titulo,
+    html: moldura(escapar(titulo), escapar(frase), {
+      rotulo: "Ecoa Memórias",
+      url,
+    }),
+    texto: `${titulo}\n\n${frase}\n\nEcoa Memórias`,
+  };
+}
+
+/** Alerta ao admin sobre exclusão (P87, T64): só o id do livro e o que aconteceu. */
+export function emailAlertaExclusao({
+  livro,
+  frase,
+  urlAdmin,
+}: {
+  livro: string;
+  frase: string;
+  urlAdmin: string;
+}): Email {
+  const linhas = `${frase} Livro: ${livro}.`;
+  return {
+    assunto: `Ecoa: exclusão de livro (${livro.slice(0, 8)})`,
+    html: moldura("Uma exclusão precisa de você.", escapar(linhas), {
+      rotulo: "Abrir exclusões",
+      url: urlAdmin,
+    }),
+    texto: `Uma exclusão precisa de você.\n\n${linhas}\n\nAbrir exclusões: ${urlAdmin}\n\nEcoa Memórias`,
+  };
+}

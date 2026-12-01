@@ -4,6 +4,11 @@
 // faltar, e os nomes de pessoas e lugares que a IA sugere a partir das histórias.
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import {
+  SeusDados,
+  type AcoesSeusDados,
+  type ExclusaoDaTela,
+} from "@/components/livro/seus-dados";
 import { Aviso } from "@/components/ui/aviso";
 import { Botao } from "@/components/ui/botao";
 import { Campo } from "@/components/ui/campo";
@@ -281,11 +286,15 @@ export function TelaConfiguracoes({
   nomes,
   acoes,
   resumoLigado = true,
+  exclusao = null,
+  acoesDados,
 }: {
   livro: LivroDaTela;
   nomes: NomeDaTela[];
   acoes: AcoesConfiguracoes;
   resumoLigado?: boolean;
+  exclusao?: ExclusaoDaTela;
+  acoesDados?: AcoesSeusDados;
 }) {
   const sugeridos = nomes.filter((n) => n.estado === "sugerido");
   const aceitos = nomes.filter((n) => n.estado === "aceito");
@@ -382,6 +391,13 @@ export function TelaConfiguracoes({
           </>
         )}
       </section>
+      <SeusDados
+        livroId={livro.id}
+        autor={livro.autor}
+        ehResponsavel={livro.ehResponsavel}
+        exclusao={exclusao}
+        acoes={acoesDados}
+      />
     </main>
   );
 }

@@ -5,6 +5,7 @@ import { Aviso } from "@/components/ui/aviso";
 import { Botao } from "@/components/ui/botao";
 import { Campo } from "@/components/ui/campo";
 import { Marca } from "@/components/ui/marca";
+import { RodapeTermos } from "@/components/ui/termos";
 import type { AcaoFormulario } from "@/lib/resultado";
 
 const ERROS: Record<string, string> = {
@@ -54,9 +55,9 @@ export function TelaEntrar({
             setIndoAoGoogle(true);
             await entrarComGoogle();
           }}
+          icone={<LogoGoogle />}
           className="w-full"
         >
-          <LogoGoogle />
           Entrar com Google
         </Botao>
 
@@ -89,7 +90,14 @@ export function TelaEntrar({
             {resultado && <Aviso ok={resultado.ok}>{resultado.mensagem}</Aviso>}
           </form>
         )}
+
+        {/* Autor e família nunca fazem login (P6): entram pelo link que chegou no WhatsApp. */}
+        <p className="text-ui-15 text-tinta-2">
+          Vai contar as histórias ou é da família? Use o link que chegou pelo
+          WhatsApp.
+        </p>
       </div>
+      <RodapeTermos />
     </main>
   );
 }

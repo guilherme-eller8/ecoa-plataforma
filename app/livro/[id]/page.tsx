@@ -16,6 +16,8 @@ import {
   totalDeAudios,
 } from "@/lib/livro/dados";
 import { contarMensagens } from "@/lib/mensagens/dados";
+import { exclusaoDaTela } from "@/lib/exclusao/servidor";
+import { cancelarExclusao } from "./exclusao-acoes";
 import { acoesDoLivro } from "./ligar-acoes";
 
 export default function PaginaLivro({ params }: PageProps<"/livro/[id]">) {
@@ -51,6 +53,7 @@ async function Livro({ id }: { id: string }) {
     familia,
     guardadas,
     mensagens,
+    exclusao,
   ] = await Promise.all([
     perguntasDoLivro(id),
     causosDoLivro(id),
@@ -60,6 +63,7 @@ async function Livro({ id }: { id: string }) {
     linkDaFamilia(id),
     gravacoesGuardadas(id, Boolean(livro.ia_consentimento_em)),
     contarMensagens(id),
+    exclusaoDaTela(id),
   ]);
   return (
     <TelaLivro
@@ -79,6 +83,8 @@ async function Livro({ id }: { id: string }) {
       tentarDeNovo={acoesDoLivro(id).tentarDeNovo}
       marcarVista={marcarHistoriaVista.bind(null, id)}
       ehAdmin={usuario.ehAdmin}
+      exclusao={exclusao}
+      cancelarExclusao={cancelarExclusao.bind(null, id)}
     />
   );
 }

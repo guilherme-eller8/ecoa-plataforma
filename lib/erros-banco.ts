@@ -94,6 +94,17 @@ export const FRASES_DOS_CODIGOS = {
   compra_inexistente: "Não achamos esta compra.",
   compra_sem_responsavel: "Não deu certo agora. Tente de novo.",
   compra_acao_invalida: "Não deu certo agora. Tente de novo.",
+  // LGPD (prompt 15)
+  sem_sessao: "Entre de novo para continuar.",
+  so_responsavel: "Só quem cuida do livro pode fazer isso.",
+  livro_inexistente: "Este livro não existe mais.",
+  termos_versao_antiga: "Os termos mudaram. Abra a página de novo.",
+  termos_origem_invalida: "Não deu certo agora. Tente de novo.",
+  exclusao_nao_pedida: "Ninguém pediu a exclusão deste livro.",
+  exclusao_em_carencia: "Ainda não passaram os 7 dias do pedido.",
+  exclusao_do_titular:
+    "Esta exclusão foi pedida a nós por outra pessoa. Fale com a Ecoa.",
+  reversao_com_dados_lgpd: "Há dados de LGPD: a reversão precisa ser forçada.",
 } as const;
 
 export type CodigoBanco = keyof typeof FRASES_DOS_CODIGOS;

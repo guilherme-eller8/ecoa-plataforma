@@ -7,6 +7,7 @@ import { resumoDoLivroFn, resumoSemanalFn } from "./resumo";
 // passo devolve só ids e contagens (T36). Design: docs/designs/pipeline-texto-ao-vivo.md.
 import { join } from "node:path";
 import { NonRetriableError, cron } from "inngest";
+import { apagarOrfaos, excluirLivroFn } from "./excluir";
 import { z } from "zod";
 import { leitorDeDiretorio } from "@/lib/ai/carregar-prompt";
 import { ClienteAnthropic } from "@/lib/ai/claude";
@@ -519,6 +520,14 @@ export const varreduraFn = inngest.createFunction(
       return n ?? 0;
     });
 
+    // LGPD (P87, T64): arquivo que chegou depois da exclusão de um livro (job em voo, upload
+    // atrasado). Uma vez por dia, só prefixos com mais de 1 dia e sem livro no banco.
+    const orfaos = await step.run("storage-orfaos", async () => {
+      const agora = new Date();
+      if (agora.getUTCHours() !== 10 || agora.getUTCMinutes() >= 15) return 0;
+      return apagarOrfaos();
+    });
+
     return {
       reenviadas,
       retomadas,
@@ -527,6 +536,7 @@ export const varreduraFn = inngest.createFunction(
       contadores,
       rascunhos,
       compras,
+      orfaos,
     };
   },
 );
@@ -543,4 +553,5 @@ export const funcoes = [
   registrarFalhaFn,
   alertasAdminFn,
   conferirComprasFn,
+  excluirLivroFn,
 ];

@@ -3,6 +3,7 @@
 // Link de mensagens (P65): quem recebeu deixa uma mensagem para o livro, gravada ou escrita, e
 // confere o texto antes de enviar. Uma ação por passo. Sem login; o rascunho é deste aparelho.
 import { useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { LinkPrivacidade } from "@/components/ui/termos";
 import { Botao } from "@/components/ui/botao";
 import { Campo, CampoTexto } from "@/components/ui/campo";
 import { MarcaEcoa } from "@/components/ui/marca";
@@ -461,16 +462,20 @@ function Consentimento({
   aoMudar: (v: boolean) => void;
 }) {
   return (
-    <label className="text-ui-15 text-tinta flex items-start gap-3">
-      <input
-        type="checkbox"
-        checked={aceito}
-        onChange={(e) => aoMudar(e.target.checked)}
-        className="accent-floresta mt-0.5 size-5 shrink-0"
-      />
-      Autorizo guardar minha voz, meu texto e minha foto no livro de {autor},
-      enquanto o livro existir. A família que faz o livro pode ouvir, ajustar o
-      texto e imprimir. A voz é transcrita por um serviço nos Estados Unidos.
-    </label>
+    <div className="flex flex-col gap-1">
+      <label className="text-ui-15 text-tinta flex items-start gap-3">
+        <input
+          type="checkbox"
+          checked={aceito}
+          onChange={(e) => aoMudar(e.target.checked)}
+          className="accent-floresta mt-0.5 size-5 shrink-0"
+        />
+        Autorizo guardar minha voz, meu texto e minha foto no livro de {autor},
+        enquanto o livro existir. A família que faz o livro pode ouvir, ajustar
+        o texto e imprimir. A voz é transcrita por um serviço nos Estados
+        Unidos.
+      </label>
+      <LinkPrivacidade />
+    </div>
   );
 }

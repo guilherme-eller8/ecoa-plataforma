@@ -5,6 +5,7 @@ import { TelaInicioAdmin } from "@/components/telas/tela-inicio-admin";
 import { TelaSemAcesso } from "@/components/telas/tela-sem-acesso";
 import { nomeSeguro } from "@/lib/convite/textos";
 import { livrosDoMembro, usuarioAtual } from "@/lib/sessao";
+import { aceitouTermos } from "@/lib/termos/servidor";
 import { clienteSessao } from "@/lib/supabase/servidor";
 import { sair } from "./acoes-sessao";
 import { aceitarConvite } from "./convite/acoes";
@@ -23,10 +24,14 @@ async function Roteador() {
   const usuario = await usuarioAtual();
   if (!usuario) redirect("/entrar");
   const db = await clienteSessao();
-  const [livros, convites] = await Promise.all([
+  const [livros, convites, aceitou] = await Promise.all([
     livrosDoMembro(usuario.id),
     db.rpc("meus_convites"),
+    usuario.ehAdmin ? Promise.resolve(true) : aceitouTermos(),
   ]);
+  // Membro sem a versão atual dos termos aceita uma vez antes de seguir (P85). Quem só tem
+  // convite pendente aceita junto do convite.
+  if (!aceitou && livros.length) redirect("/aceitar");
   const [maisRecente] = livros;
   // Convite para o e-mail de quem entrou (P59): aparece antes de abrir o livro.
   if (convites.data?.length)

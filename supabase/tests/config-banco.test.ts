@@ -81,6 +81,8 @@ describe("lib/config.ts x banco", () => {
     ["max_cobrancas_hora", config.MAX_COBRANCAS_HORA],
     ["max_tentativas_acesso", config.MAX_TENTATIVAS_ACESSO],
     ["dias_retencao_compra", config.DIAS_RETENCAO_COMPRA],
+    ["termos_versao", config.TERMOS_VERSAO],
+    ["dias_carencia_exclusao", config.CARENCIA_EXCLUSAO_DIAS],
   ])("privado.%s() = %i", async (funcao, valor) => {
     const r = await db.query<{ v: number }>(`select privado.${funcao}() as v`);
     expect(Number(r.rows[0].v)).toBe(valor);

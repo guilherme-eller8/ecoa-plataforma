@@ -5,7 +5,7 @@ import { urlDoApp } from "@/lib/env-servidor";
 import { clienteAdmin } from "@/lib/supabase/admin";
 import { enviarEmail } from "./enviar";
 import { fraseDoAlerta } from "@/lib/pagamento/estado";
-import { emailAlertaCompra, emailFalha } from "./modelos";
+import { emailAlertaCompra, emailAlertaExclusao, emailFalha } from "./modelos";
 
 /** Chave do Resend: no máximo 1 aviso por livro, admin e hora (uma divisão de 30 não vira 30). */
 export function chaveDoAviso(livro: string, admin: string, agora: Date) {
@@ -73,4 +73,28 @@ export async function avisarAdminsDaCompra(a: {
     if (!r.ok) ok = false;
   }
   return { ok };
+}
+
+/**
+ * Exclusão de livro (P87, T64): pedido novo, falha na execução. 1 e-mail por admin, livro, tipo e
+ * dia (chave do Resend). Nunca lança.
+ */
+export async function avisarAdminsDaExclusao(
+  a: { livro: string; tipo: "pedida" | "falhou"; frase: string },
+  agora = new Date(),
+): Promise<number> {
+  const admins = await adminsParaAvisar();
+  const email = emailAlertaExclusao({
+    livro: a.livro,
+    frase: a.frase,
+    urlAdmin: `${urlDoApp()}/admin/exclusoes`,
+  });
+  let enviados = 0;
+  for (const u of admins) {
+    const r = await enviarEmail(u.email, email, {
+      idempotencyKey: `exclusao:${a.tipo}:${a.livro}:${agora.toISOString().slice(0, 10)}:${u.id}`,
+    });
+    if (r.ok) enviados++;
+  }
+  return enviados;
 }

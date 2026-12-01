@@ -6,7 +6,7 @@ const membro = { temSessao: true, ehAdmin: false };
 const admin = { temSessao: true, ehAdmin: true };
 
 describe("decidirRota", () => {
-  it.each(["/", "/livro/123", "/admin", "/admin/x"])(
+  it.each(["/", "/aceitar", "/livro/123", "/admin", "/admin/x"])(
     "sem sessão, %s vai para /entrar",
     (caminho) => {
       expect(decidirRota(caminho, semSessao)).toEqual({
@@ -36,6 +36,8 @@ describe("decidirRota", () => {
     ["/admin", admin],
     ["/livros-antigos", semSessao],
     ["/administracao", membro],
+    ["/termos", semSessao],
+    ["/privacidade", semSessao],
   ] as const)("%s segue", (caminho, sessao) => {
     expect(decidirRota(caminho, sessao)).toBeNull();
   });

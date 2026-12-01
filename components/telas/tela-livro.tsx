@@ -1,6 +1,11 @@
 // Home do livro: uma ação principal (Nova história, P26), Perguntas como secundária, os
 // áudios recebidos, o cartão de configuração pendente e o convite da família.
 import Link from "next/link";
+import {
+  FaixaExclusao,
+  type ExclusaoDaTela,
+} from "@/components/livro/seus-dados";
+import { PorNaTelaInicial } from "@/components/pwa/por-na-tela-inicial";
 import { classesDoBotao } from "@/components/ui/botao";
 import { IconePerguntas, IconeSubir } from "@/components/ui/icones";
 import { AtualizarAoVivo } from "@/components/ui/atualizar-ao-vivo";
@@ -55,6 +60,8 @@ export function TelaLivro({
   arquivarHistoria,
   tentarDeNovo,
   ehAdmin = false,
+  exclusao = null,
+  cancelarExclusao,
 }: {
   livro: LivroDaTela;
   resumo: ResumoDoLivro;
@@ -66,6 +73,8 @@ export function TelaLivro({
   arquivarHistoria?: AcoesArquivar; // P71
   tentarDeNovo?: (id: string) => Promise<Resposta>; // gravação parada sem começar
   ehAdmin?: boolean; // Evals 1A: atalho de volta ao admin, só para quem é admin
+  exclusao?: ExclusaoDaTela; // P87: pedido em aberto, com a data
+  cancelarExclusao?: () => Promise<Resposta>;
 }) {
   const falta = livro.podeEscrever
     ? pendentes(
@@ -108,6 +117,16 @@ export function TelaLivro({
           ) : null}
         </div>
       </div>
+
+      {exclusao ? (
+        <div className="lg:col-span-2">
+          <FaixaExclusao
+            exclusao={exclusao}
+            ehResponsavel={livro.ehResponsavel}
+            cancelar={cancelarExclusao}
+          />
+        </div>
+      ) : null}
 
       <section className="flex flex-col gap-6 lg:col-start-1 lg:row-start-2">
         {livro.fotoAutorUrl ? (
@@ -156,6 +175,10 @@ export function TelaLivro({
             <span>Perguntas</span>
           </Link>
         </div>
+        {/* Voltar ao livro sem procurar o e-mail de acesso: uma vez por aparelho. */}
+        {exclusao ? null : (
+          <PorNaTelaInicial frase="Para voltar ao livro com 1 toque, ponha o Ecoa na tela inicial." />
+        )}
         {resumo.audios ? (
           <Link
             href={`${base}/audios`}
