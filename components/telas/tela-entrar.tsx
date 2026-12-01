@@ -5,6 +5,7 @@ import { Aviso } from "@/components/ui/aviso";
 import { Botao } from "@/components/ui/botao";
 import { Campo } from "@/components/ui/campo";
 import { Marca } from "@/components/ui/marca";
+import { RodapeTermos } from "@/components/ui/termos";
 import type { AcaoFormulario } from "@/lib/resultado";
 
 const ERROS: Record<string, string> = {
@@ -96,6 +97,7 @@ export function TelaEntrar({
           WhatsApp.
         </p>
       </div>
+      <RodapeTermos />
     </main>
   );
 }

@@ -6,6 +6,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Aviso } from "@/components/ui/aviso";
+import { FraseAceite } from "@/components/ui/termos";
 import { Botao, classesDoBotao } from "@/components/ui/botao";
 import { Campo } from "@/components/ui/campo";
 import { Marca } from "@/components/ui/marca";
@@ -129,6 +130,7 @@ function Aceitar({
       >
         <span className="truncate">Aceitar como {estado.email}</span>
       </Botao>
+      <FraseAceite acao="aceitar" />
     </Moldura>
   );
 }

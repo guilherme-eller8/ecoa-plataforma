@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Aviso } from "@/components/ui/aviso";
+import { FraseAceite } from "@/components/ui/termos";
 import { Botao, classesDoBotao } from "@/components/ui/botao";
 import { Marca } from "@/components/ui/marca";
 import type { Resposta } from "@/lib/livro/tipos";
@@ -40,6 +41,7 @@ function Cartao({
       >
         Aceitar
       </Botao>
+      <FraseAceite acao="aceitar" />
     </li>
   );
 }

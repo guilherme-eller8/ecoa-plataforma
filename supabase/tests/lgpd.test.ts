@@ -5,6 +5,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
+import { COLUNAS_DO_PACOTE } from "@/lib/pacote/colunas";
 import { ativarPlano, como, criarBanco, criarUsuario, tenta } from "./banco";
 
 const RAIZ = path.resolve(__dirname, "..");
@@ -248,6 +249,24 @@ describe("baixar tudo (P86, T63)", () => {
     expect(
       await membro(cofa, `select * from public.pacote_arquivos($1)`, [livro]),
     ).toEqual({ erro: "so_responsavel" });
+  });
+});
+
+describe("colunas que o Baixar tudo lê com a sessão", () => {
+  it.each(Object.entries(COLUNAS_DO_PACOTE))("%s", async (tabela, colunas) => {
+    const resp = await criarUsuario(db, `col-${tabela}@x.com`);
+    await ativarPlano(db, resp, "Col");
+    // stories(titulo) é embutido do PostgREST: aqui confere a coluna da tabela ligada.
+    const lista = colunas.replace("stories(titulo)", "story_id");
+    const r = await membro(
+      resp,
+      `select ${lista} from public.${tabela} limit 1`,
+    );
+    expect(r.erro).toBeUndefined();
+    if (tabela === "story_recordings")
+      expect(
+        (await membro(resp, `select titulo from public.stories limit 1`)).erro,
+      ).toBeUndefined();
   });
 });
 

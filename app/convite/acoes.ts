@@ -8,6 +8,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
 import { contaParaEmail } from "@/lib/acesso";
+import { TERMOS_VERSAO } from "@/lib/config";
 import { apagarContaSemUso, avisarResponsavel } from "@/lib/convite/aviso";
 import {
   donoDesteAparelho,
@@ -45,6 +46,7 @@ export async function aceitarConvite(convite: string): Promise<Resposta> {
     p_convite: convite,
   });
   if (error || !data) return { ok: false, mensagem: fraseDoErro(error) };
+  await registrarAceite(db);
   revalidatePath("/", "layout");
   redirect(`/livro/${data}/bemvindo`);
 }
@@ -142,6 +144,20 @@ export async function aceitarPeloLink(token: string): Promise<Resposta> {
       if (anterior && anterior !== agora) await apagarContaSemUso(anterior);
     });
   }
+  await registrarAceite(db);
   revalidatePath("/", "layout");
   redirect(`/livro/${r.livro_id}/bemvindo`);
+}
+
+/**
+ * A frase de aceite fica junto do botão de aceitar (P85). Se o registro falhar, o portão de
+ * /aceitar pede de novo na entrada: não trava o convite.
+ */
+async function registrarAceite(db: Awaited<ReturnType<typeof clienteSessao>>) {
+  const { error } = await db.rpc("aceitar_termos", {
+    p_versao: TERMOS_VERSAO,
+    p_origem: "convite",
+  });
+  if (error)
+    console.error("[convite] aceite dos termos", { codigo: error.code });
 }

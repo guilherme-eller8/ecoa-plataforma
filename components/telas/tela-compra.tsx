@@ -9,6 +9,7 @@ import { Botao } from "@/components/ui/botao";
 import { Campo } from "@/components/ui/campo";
 import { Copiar } from "@/components/ui/copiar";
 import { Marca } from "@/components/ui/marca";
+import { RodapeTermos } from "@/components/ui/termos";
 import { MAX_PARCELAS_CARTAO } from "@/lib/config";
 import { mascararCpf, type EstadoDaTela } from "@/lib/pagamento/estado";
 import type { AcaoFormulario } from "@/lib/resultado";
@@ -95,6 +96,7 @@ export function TelaCompra(props: PropsTelaCompra) {
             </Mensagem>
           )}
         </div>
+        <RodapeTermos className="mt-auto pt-10" />
       </main>
     </div>
   );

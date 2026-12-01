@@ -3,6 +3,7 @@
 // Link da família, fixado no grupo de WhatsApp: votar na enquete aberta e sugerir um causo.
 // Sem login. O nome fica lembrado no aparelho.
 import { useState, useSyncExternalStore, useTransition } from "react";
+import { LinkPrivacidade } from "@/components/ui/termos";
 import { Botao } from "@/components/ui/botao";
 import { Campo, CampoTexto } from "@/components/ui/campo";
 import { IconeCheck } from "@/components/ui/icones";
@@ -497,6 +498,7 @@ function SugerirCauso({
         Concordo em enviar meu áudio ou texto para o livro do {autor}, que a
         família vai guardar.
       </label>
+      <LinkPrivacidade />
       {erro ? (
         <p role="alert" className="text-ui-15 text-erro">
           {erro}

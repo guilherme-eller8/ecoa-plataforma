@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { MINUTOS_COMPRA_ABERTA } from "@/lib/config";
+import { MINUTOS_COMPRA_ABERTA, TERMOS_VERSAO } from "@/lib/config";
 import { envPagamento } from "@/lib/env-pagamento";
 import { emailPodeComprar } from "@/lib/pagamento/config";
 import {
@@ -37,7 +37,9 @@ export async function iniciarCompra(
   if (doCookie) {
     const { data } = await db
       .from("payments")
-      .select("id, email, estado, dono_hash, criado_em, ambiente")
+      .select(
+        "id, email, estado, dono_hash, criado_em, ambiente, termos_versao",
+      )
       .eq("id", doCookie.compra)
       .maybeSingle();
     if (
@@ -45,6 +47,7 @@ export async function iniciarCompra(
       data.email === email &&
       data.estado === "criado" &&
       data.ambiente === env.modo &&
+      data.termos_versao === TERMOS_VERSAO &&
       Date.now() - Date.parse(data.criado_em) <
         MINUTOS_COMPRA_ABERTA * 60_000 &&
       donoConfere(doCookie.segredo, data.dono_hash)
@@ -57,6 +60,8 @@ export async function iniciarCompra(
     p_email: email,
     p_dono_hash: hash,
     p_ambiente: env.modo,
+    // A frase de aceite fica junto do Continuar (P85): a versão vai com a compra.
+    p_termos_versao: TERMOS_VERSAO,
   });
   if (error || !compra) {
     console.error("[comprar] compra_criar", { codigo: error?.code ?? null });

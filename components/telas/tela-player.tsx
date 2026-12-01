@@ -263,6 +263,9 @@ export function TelaPlayer({
       );
     case "desativado":
       return <Recado titulo="Este áudio não está mais disponível" />;
+    case "removido":
+      // Livro excluído por pedido (P87): o código existiu e não toca mais.
+      return <Recado titulo="Esta voz foi removida a pedido da família" />;
     case "limite":
       return (
         <Recado

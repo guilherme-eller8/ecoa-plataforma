@@ -7,6 +7,7 @@ import { Aviso } from "@/components/ui/aviso";
 import { Botao } from "@/components/ui/botao";
 import { Campo } from "@/components/ui/campo";
 import { Marca } from "@/components/ui/marca";
+import { FraseAceite, RodapeTermos } from "@/components/ui/termos";
 import { emailDaCompra, sugerirDominio } from "@/lib/pagamento/estado";
 import type { AcaoFormulario } from "@/lib/resultado";
 
@@ -95,6 +96,7 @@ export function TelaComprar({
               <p className="font-ui text-tinta-2 -mt-1 text-center text-[15px]">
                 Pix ou cartão em até 3x sem juros
               </p>
+              <FraseAceite className="text-center" />
               {resultado && !resultado.ok ? (
                 <Aviso ok={false}>{resultado.mensagem}</Aviso>
               ) : null}
@@ -108,6 +110,7 @@ export function TelaComprar({
             </a>
           )}
         </div>
+        <RodapeTermos className="mt-auto pt-10" />
       </main>
     </div>
   );

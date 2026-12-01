@@ -1,4 +1,5 @@
 import "server-only";
+import { aceitouTermos } from "@/lib/termos/servidor";
 import { notFound, redirect } from "next/navigation";
 import { podeEscrever } from "@/lib/plano";
 import {
@@ -19,8 +20,14 @@ export type LivroComAcesso = {
 export async function livroDaPagina(id: string): Promise<LivroComAcesso> {
   const usuario = await usuarioAtual();
   if (!usuario) redirect("/entrar");
-  const livro = (await livrosDoMembro(usuario.id)).find((l) => l.id === id);
+  const [livros, aceitou] = await Promise.all([
+    livrosDoMembro(usuario.id),
+    usuario.ehAdmin ? Promise.resolve(true) : aceitouTermos(),
+  ]);
+  const livro = livros.find((l) => l.id === id);
   if (!livro) notFound();
+  // Quem ainda não aceitou a versão atual dos termos passa uma vez por /aceitar (P85).
+  if (!aceitou) redirect(`/aceitar?volta=/livro/${livro.id}`);
   return { usuario, livro, podeEscrever: podeEscrever(livro) };
 }
 

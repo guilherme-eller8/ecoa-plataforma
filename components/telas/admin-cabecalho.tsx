@@ -7,6 +7,7 @@ const ABAS = [
   { id: "livros", rotulo: "Livros", href: "/admin" },
   { id: "aderencia", rotulo: "Aderência", href: "/admin/aderencia" },
   { id: "erros", rotulo: "Erros", href: "/admin/erros" },
+  { id: "exclusoes", rotulo: "Exclusões", href: "/admin/exclusoes" },
   { id: "evals", rotulo: "Evals", href: "/admin/evals" },
 ] as const;
 
