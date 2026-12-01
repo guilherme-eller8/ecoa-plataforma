@@ -24,7 +24,7 @@ A família (um responsável e até 5 co-facilitadores) ou o próprio autor cria 
 
 ## Stack
 
-Next.js 16.4.3 (App Router, `cacheComponents`), TypeScript strict, Tailwind 4, zod, Supabase (Auth, Postgres, Storage, Realtime; região São Paulo), Resend, Tiptap, Claude via API, Vercel. Fila de jobs: ver `docs/decisoes/fila-de-jobs.md`. Testes: Vitest (`*.test.ts`) e Playwright (`e2e/`). Configuração única em `lib/config.ts`: nenhum número de negócio fora dele.
+Next.js 16.4.6 (App Router, `cacheComponents`), TypeScript strict, Tailwind 4, zod, Supabase (Auth, Postgres, Storage, Realtime; região São Paulo), Resend, Tiptap, Claude via API, Vercel. Fila de jobs: ver `docs/decisoes/fila-de-jobs.md`. Testes: Vitest (`*.test.ts`) e Playwright (`e2e/`). Configuração única em `lib/config.ts`: nenhum número de negócio fora dele.
 
 ## Segurança (inegociável)
 
