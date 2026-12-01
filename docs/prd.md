@@ -413,6 +413,8 @@ Voz de idoso e segredo de família são os dados mais sensíveis que a Ecoa vai 
 
 Tudo abaixo foi cortado de propósito e volta quando um cliente real pedir.
 
+Ideias novas com hipótese e teste a validar ficam em `docs/backlog.md`.
+
 **Fora das duas ondas:** mural com reações e comentários, checkout próprio de cartão, integração com gráfica, gravação em vídeo, app nativo, e-book, indicação e cartão-presente, API do WhatsApp, 3ª pessoa, leitura de conversa exportada do WhatsApp, versão B2B para residenciais.
 
 ### Pendências do fundador

@@ -102,5 +102,6 @@ Onde cada coisa mora e os padrões que se repetem. Leia antes de procurar no rep
 
 - `docs/decisoes-resumo.md`: uma linha por decisão (ler sempre). `docs/decisoes.md`: detalhe.
 - `docs/prd.md`: produto (ler só as seções citadas). `docs/prompts.md`: sequência de prompts.
+- `docs/backlog.md`: ideias com hipótese a validar (não são decisões nem estão em nenhuma onda).
 - `docs/designs/evals.md`: plano da central de Evals (T54), por fases.
 - `docs/designs/<prompt>.md`: design aprovado de cada prompt. Ler só o do prompt atual ou o que ele cita.
