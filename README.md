@@ -2,7 +2,7 @@
 
 **A família grava conversando e a IA transforma a voz do avô em livro impresso, com um QR em cada história que toca a voz original para sempre.**
 
-[App no ar](https://app.ecoa-memorias.com.br) · Vídeo (3 min): _link em breve_ · Trilha: Cultura & economia criativa · Hack Brasil 2026
+[App no ar](https://app.ecoa-memorias.com.br) · [Vídeo (2min31)](https://www.youtube.com/watch?v=n8wwjWwslfM) · Trilha: Cultura & economia criativa · Hack Brasil 2026
 
 ---
 
