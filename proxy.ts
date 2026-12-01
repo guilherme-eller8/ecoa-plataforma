@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { nivelAdmin } from "@/lib/acesso-admin";
 import { envPublico } from "@/lib/env-publico";
 import {
   APARELHO_DURA_S,
@@ -118,9 +119,11 @@ export async function proxy(request: NextRequest) {
 
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
+  const nivel = nivelAdmin(claims);
   const decisao = decidirRota(request.nextUrl.pathname, {
     temSessao: Boolean(claims?.sub),
-    ehAdmin: claims?.app_metadata?.role === "admin",
+    ehAdmin: nivel === "admin",
+    faltaSegundaEtapa: nivel === "falta_segunda_etapa",
   });
 
   if (!decisao) return privada ? comCabecalhosPrivados(resposta) : resposta;

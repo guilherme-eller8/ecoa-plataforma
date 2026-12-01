@@ -31,6 +31,15 @@ Vazamento, acesso indevido, link exposto, chave publicada.
 3. **Comunicar (em até 3 dias úteis, Resolução CD/ANPD nº 15/2024):** se houver risco ou dano relevante aos titulares, comunique a ANPD (formulário no site) e os titulares afetados (e-mail ao responsável de cada livro), dizendo o que aconteceu, quais dados, o que foi feito e o que a pessoa pode fazer.
 4. **Registrar:** anote aqui data, o que houve, decisão de comunicar ou não e o motivo. O registro é obrigatório mesmo sem comunicação.
 
+## 3.1 Perdi o celular do aplicativo autenticador (admin, S2)
+
+O admin só abre com o código do app autenticador (`/entrar/segunda-etapa`). Sem o celular:
+
+1. Use o **2º aparelho** que leu o mesmo QR no cadastro, se houver.
+2. Sem ele: entre no painel do Supabase (com a conta Google protegida por chave de acesso) → Authentication → o seu usuário → *Factors* → apague o fator TOTP.
+3. Entre no app de novo: a tela pede o cadastro de um app novo. Leia o QR no celular novo e num 2º aparelho.
+4. Se suspeitar que o celular foi roubado desbloqueado, trate como incidente (seção 3): troque a senha do Google, revogue as sessões (Supabase → usuário → *Sign out user*).
+
 ## 4. Antes de publicar os termos (pendências do fundador)
 
 - [ ] Razão social e CNPJ em `lib/termos/controlador.ts` (fora do texto versionado).

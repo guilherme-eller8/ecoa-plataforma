@@ -1,5 +1,6 @@
 import "server-only";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { CAMINHO_SEGUNDA_ETAPA, nivelAdmin } from "@/lib/acesso-admin";
 import type {
   Json,
   PapelMembro,
@@ -8,7 +9,14 @@ import type {
 } from "@/lib/supabase/tipos";
 import { clienteSessao } from "@/lib/supabase/servidor";
 
-export type Usuario = { id: string; email: string | null; ehAdmin: boolean };
+export type Usuario = {
+  id: string;
+  email: string | null;
+  /** Papel admin E sessão aal2 (S2). Sem a segunda etapa, conta como pessoa comum. */
+  ehAdmin: boolean;
+  /** Papel admin com sessão aal1: falta o código do app autenticador. */
+  faltaSegundaEtapa: boolean;
+};
 
 /** Quem está logado, a partir do token verificado. */
 export async function usuarioAtual(): Promise<Usuario | null> {
@@ -16,17 +24,23 @@ export async function usuarioAtual(): Promise<Usuario | null> {
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
   if (!claims?.sub) return null;
+  // app_metadata só a chave secreta edita; user_metadata não conta. Admin só com aal2 (S2).
+  const nivel = nivelAdmin(claims);
   return {
     id: claims.sub,
     email: claims.email ?? null,
-    // app_metadata só a chave secreta edita; user_metadata não conta.
-    ehAdmin: claims.app_metadata?.role === "admin",
+    ehAdmin: nivel === "admin",
+    faltaSegundaEtapa: nivel === "falta_segunda_etapa",
   };
 }
 
-/** Para páginas e ações do admin: quem não é admin vê 404. */
+/**
+ * Para páginas e ações do admin: quem não é admin vê 404; o admin sem a segunda etapa vai
+ * para ela. Toda ação do admin passa por aqui, então nenhuma responde sem aal2.
+ */
 export async function exigirAdmin(): Promise<Usuario> {
   const usuario = await usuarioAtual();
+  if (usuario?.faltaSegundaEtapa) redirect(CAMINHO_SEGUNDA_ETAPA);
   if (!usuario?.ehAdmin) notFound();
   return usuario;
 }

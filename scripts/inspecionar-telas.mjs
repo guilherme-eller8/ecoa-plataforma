@@ -148,6 +148,9 @@ const TELAS = {
   "livro-exclusao": "/styleguide/livro-exclusao",
   "admin-exclusoes": "/styleguide/admin-exclusoes",
   "player-removido": "/styleguide/player-removido",
+  "segunda-etapa-cadastrar": "/styleguide/segunda-etapa-cadastrar",
+  "segunda-etapa-qr": "/styleguide/segunda-etapa-qr",
+  "segunda-etapa-codigo": "/styleguide/segunda-etapa-codigo",
 };
 
 // Exceção do PRD (Design e experiência, regras do autor): a pergunta para o autor tem no

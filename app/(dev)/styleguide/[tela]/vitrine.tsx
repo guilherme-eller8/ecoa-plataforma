@@ -178,6 +178,7 @@ import {
 import type { Resultado } from "@/lib/resultado";
 import { LIVROS_FALSOS, type Tela } from "@/lib/styleguide";
 import { TelaAceitar } from "@/components/telas/tela-aceitar";
+import { TelaSegundaEtapa } from "@/components/telas/tela-segunda-etapa";
 import { TelaBaixar } from "@/components/telas/tela-baixar";
 import { TelaDocumento } from "@/components/telas/tela-documento";
 import { TelaExclusoes } from "@/components/telas/tela-exclusoes";
@@ -1343,8 +1344,47 @@ export function Vitrine({ tela }: { tela: Tela }) {
       return (
         <TelaPlayer estado={{ estado: "removido" }} tocou={async () => {}} />
       );
+    case "segunda-etapa-cadastrar":
+    case "segunda-etapa-qr":
+    case "segunda-etapa-codigo":
+      return (
+        <TelaSegundaEtapa
+          modo={tela === "segunda-etapa-codigo" ? "codigo" : "cadastrar"}
+          cadastroInicial={tela === "segunda-etapa-qr" ? CADASTRO_FALSO : null}
+          acoes={{
+            comecarCadastro: async () => ({ ok: true, dados: CADASTRO_FALSO }),
+            confirmarCadastro: async (_f, c) =>
+              c.replace(/\D/g, "") === "123456"
+                ? { ok: true }
+                : {
+                    ok: false,
+                    mensagem:
+                      "Código errado ou vencido. Confira e tente de novo.",
+                  },
+            entrarComCodigo: async (c) =>
+              c.replace(/\D/g, "") === "123456"
+                ? { ok: true }
+                : {
+                    ok: false,
+                    mensagem:
+                      "Código errado ou vencido. Confira e tente de novo.",
+                  },
+          }}
+        />
+      );
   }
 }
+
+// S2: QR falso (o de verdade vem do Supabase como SVG em data:).
+const CADASTRO_FALSO = {
+  fator: "00000000-0000-4000-8000-000000000000",
+  segredo: "JBSWY3DPEHPK3PXP",
+  qr:
+    "data:image/svg+xml;utf-8," +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 7 7" shape-rendering="crispEdges"><rect width="7" height="7" fill="#fff"/><path d="M0 0h3v3H0zM4 0h3v3H4zM0 4h3v3H0zM4 4h1v1H4zM6 6h1v1H6zM5 5h1v1H5z" fill="#000"/></svg>',
+    ),
+};
 
 // P72: as páginas são renderizações de verdade do template, com um livro de texto falso.
 function acoesFolhearFalsas(total: number): AcoesFolhear {
