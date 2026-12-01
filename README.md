@@ -2,7 +2,7 @@
 
 **A família grava conversando e a IA transforma a voz do avô em livro impresso, com um QR em cada história que toca a voz original para sempre.**
 
-[App no ar](https://ecoa-plataforma.vercel.app) · Vídeo (3 min): _link em breve_ · Trilha: Cultura & economia criativa · Hack Brasil 2026
+[App no ar](https://app.ecoa-memorias.com.br) · Vídeo (3 min): _link em breve_ · Trilha: Cultura & economia criativa · Hack Brasil 2026
 
 ---
 
@@ -23,15 +23,15 @@ A família (um responsável e até 5 irmãos ou parentes) ou o próprio autor fa
 
 ## Testar sem login (para o júri)
 
-O livro de demonstração usa as gravações reais de Marcelo Eller, pai do autor do projeto, publicadas com a autorização dele.
+Dois livros no ar. O de demonstração é fictício e está aberto para testes. O do Marcelo Eller, pai do autor do projeto, usa gravações reais publicadas com a autorização dele.
 
-| O que ver | Link |
+| O que fazer | Link |
 | --- | --- |
-| A voz pelo QR impresso: a história "Um ano muito abençoado em Belo Horizonte" (1980), contada pelo Marcelo | [ouvir.ecoa-memorias.com.br/YSURRRPY](https://ouvir.ecoa-memorias.com.br/YSURRRPY) |
+| **Ser o autor:** ver as perguntas, gravar uma história pela voz e ler o que a IA escreveu (livro de demonstração, autor fictício) | [app.ecoa-memorias.com.br/a/v1_mC8R4BafKnpaRXNuyP84Of](https://app.ecoa-memorias.com.br/a/v1_mC8R4BafKnpaRXNuyP84Of) |
+| **Ser a família:** sugerir uma pergunta ou um causo pelo link do grupo de WhatsApp (livro de demonstração) | [app.ecoa-memorias.com.br/f/v1_kKgRzhwDfIPXx4PzN36bPF](https://app.ecoa-memorias.com.br/f/v1_kKgRzhwDfIPXx4PzN36bPF) |
+| **Ouvir pelo QR impresso:** a voz real do Marcelo na história "Um ano muito abençoado em Belo Horizonte" (1980) | [ouvir.ecoa-memorias.com.br/YSURRRPY](https://ouvir.ecoa-memorias.com.br/YSURRRPY) |
 
-O vídeo mostra a mesma história no app: o texto escrito pela IA e as perguntas que ela devolve à família ("Para a próxima conversa") quando falta um dado, em vez de inventar.
-
-Criar um livro exige a compra do plano (Pix ou cartão). Por isso, o caminho completo do responsável aparece no vídeo, com telas de dados de exemplo.
+O vídeo mostra o lado do responsável (editor, fotos, montagem e livro), que exige login e a compra do plano: o texto que a IA escreveu e as perguntas que ela devolve à família ("Para a próxima conversa") quando falta um dado, em vez de inventar.
 
 ## Como a IA funciona
 
