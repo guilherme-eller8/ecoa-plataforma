@@ -1,8 +1,9 @@
 "use client";
 
-// Oferta de "pôr na tela inicial" para quem acabou de aceitar o convite: voltar a gravar vira
-// tocar no ícone, com a sessão salva. Uma vez por aparelho; some se já abriu pelo ícone ou se o
-// navegador não sabe instalar (computador, por exemplo).
+// Oferta de "pôr na tela inicial": voltar vira tocar no ícone, com a sessão salva, sem procurar
+// o e-mail. Aparece na gravação aberta pelo convite e na home do livro. Uma vez por aparelho
+// (a mesma chave nos dois lugares); some se já abriu pelo ícone ou se o navegador não sabe
+// instalar (computador, por exemplo).
 import { useSyncExternalStore } from "react";
 import {
   assinarInstalacao,
@@ -48,7 +49,11 @@ function modoAgora(): Modo {
   return "nada";
 }
 
-export function PorNaTelaInicial() {
+export function PorNaTelaInicial({
+  frase = "Para voltar a gravar com 1 toque, ponha o Ecoa na tela inicial.",
+}: {
+  frase?: string;
+}) {
   // No servidor, nada: não pisca para quem já viu.
   const modo = useSyncExternalStore(assinar, modoAgora, () => "nada" as Modo);
   if (modo === "nada") return null;
@@ -57,7 +62,7 @@ export function PorNaTelaInicial() {
       <p>
         {modo === "ios"
           ? "Para voltar com 1 toque: Compartilhar e depois Adicionar à Tela de Início."
-          : "Para voltar a gravar com 1 toque, ponha o Ecoa na tela inicial."}
+          : frase}
       </p>
       <div className="flex shrink-0 items-center gap-1 self-end sm:self-auto">
         {modo === "android" ? (

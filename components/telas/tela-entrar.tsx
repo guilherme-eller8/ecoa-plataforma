@@ -54,9 +54,9 @@ export function TelaEntrar({
             setIndoAoGoogle(true);
             await entrarComGoogle();
           }}
+          icone={<LogoGoogle />}
           className="w-full"
         >
-          <LogoGoogle />
           Entrar com Google
         </Botao>
 
@@ -89,6 +89,12 @@ export function TelaEntrar({
             {resultado && <Aviso ok={resultado.ok}>{resultado.mensagem}</Aviso>}
           </form>
         )}
+
+        {/* Autor e família nunca fazem login (P6): entram pelo link que chegou no WhatsApp. */}
+        <p className="text-ui-15 text-tinta-2">
+          Vai contar as histórias ou é da família? Use o link que chegou pelo
+          WhatsApp.
+        </p>
       </div>
     </main>
   );

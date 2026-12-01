@@ -1,6 +1,7 @@
 // Home do livro: uma ação principal (Nova história, P26), Perguntas como secundária, os
 // áudios recebidos, o cartão de configuração pendente e o convite da família.
 import Link from "next/link";
+import { PorNaTelaInicial } from "@/components/pwa/por-na-tela-inicial";
 import { classesDoBotao } from "@/components/ui/botao";
 import { IconePerguntas, IconeSubir } from "@/components/ui/icones";
 import { AtualizarAoVivo } from "@/components/ui/atualizar-ao-vivo";
@@ -156,6 +157,8 @@ export function TelaLivro({
             <span>Perguntas</span>
           </Link>
         </div>
+        {/* Voltar ao livro sem procurar o e-mail de acesso: uma vez por aparelho. */}
+        <PorNaTelaInicial frase="Para voltar ao livro com 1 toque, ponha o Ecoa na tela inicial." />
         {resumo.audios ? (
           <Link
             href={`${base}/audios`}
