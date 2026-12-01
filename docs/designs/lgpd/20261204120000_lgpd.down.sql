@@ -1,21 +1,57 @@
 -- Reversão de 20261204120000_lgpd.sql. Devolve as funções como estavam antes.
--- Atenção: livro já excluído não volta (a reversão não recria dados).
+-- Livro já excluído não volta. Com aceite registrado, código de QR extinto ou pedido de exclusão,
+-- a reversão para: apagar qr_codigos_extintos deixaria um código impresso ser sorteado de novo
+-- e apagar aceites some com a prova. Forçar: set ecoa.reversao_destrutiva = 'sim'.
+do $$
+begin
+  if coalesce(current_setting('ecoa.reversao_destrutiva', true), '') <> 'sim' and (
+       exists (select 1 from public.aceites)
+    or exists (select 1 from public.qr_codigos_extintos)
+    or exists (select 1 from public.books where exclusao_pedida_em is not null)) then
+    raise exception 'reversao_com_dados_lgpd';
+  end if;
+end $$;
 
 drop function public.servico_excluir_livro(uuid);
 drop function public.servico_objetos_do_livro(uuid, text, integer);
+drop function public.servico_prefixos_orfaos(text, integer);
+drop function public.servico_conta_sem_livro(uuid);
+drop function public.servico_contas_do_livro(uuid);
 drop function public.admin_pedidos_exclusao();
-drop function public.admin_pedir_exclusao(uuid);
+drop function public.admin_cancelar_exclusao(uuid);
+drop function public.admin_pedir_exclusao(uuid, uuid);
 drop function public.cancelar_exclusao(uuid);
 drop function public.pedir_exclusao(uuid);
 drop function public.pacote_arquivos(uuid);
 drop function public.aceitar_termos(smallint, text);
-drop function public.servico_aceite_da_compra(uuid);
 
 -- Corpos anteriores (as guardas voltam a não ter a porta da exclusão).
 create or replace function privado.so_insert() returns trigger
 language plpgsql set search_path = '' as $$
 begin
   raise exception 'versao_imutavel';
+end $$;
+
+create or replace function privado.versao_imutavel() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if tg_op = 'UPDATE' and new.criado_por is null
+     and (to_jsonb(new) - 'criado_por') = (to_jsonb(old) - 'criado_por') then
+    return new;
+  end if;
+  raise exception 'versao_imutavel';
+end $$;
+
+create or replace function privado.proposta_imutavel() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if tg_op = 'DELETE' then raise exception 'versao_imutavel'; end if;
+  if old.estado::text in ('aplicada', 'descartada', 'falhou')
+     and (to_jsonb(new) - array['pedida_por', 'decidida_por'])
+         <> (to_jsonb(old) - array['pedida_por', 'decidida_por']) then
+    raise exception 'versao_imutavel';
+  end if;
+  return new;
 end $$;
 
 create or replace function privado.qr_imutavel() returns trigger
@@ -32,24 +68,24 @@ begin
   raise exception 'qr_imutavel';
 end $$;
 
-create or replace function privado.qr_sortear_codigo() returns text
-language plpgsql volatile set search_path = '' as $$
-declare
-  a constant text := '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
-  b bytea;
-  v integer;
-  c text := '';
+create or replace function privado.export_imutavel() returns trigger
+language plpgsql set search_path = '' as $$
 begin
-  loop
-    b := uuid_send(gen_random_uuid());
-    for i in 0..15 loop
-      continue when i in (6, 8);  -- bits fixos de versão e variante do uuid v4
-      v := get_byte(b, i);
-      continue when v >= 248;     -- 248 = 8 × 31
-      c := c || substr(a, (v % 31) + 1, 1);
-      if length(c) = 8 then return c; end if;
-    end loop;
-  end loop;
+  if tg_op = 'UPDATE'
+     and new.id = old.id and new.book_id = old.book_id and new.versao = old.versao
+     and new.conteudo = old.conteudo and new.qr_esperados = old.qr_esperados and new.criado_em = old.criado_em
+     and (new.publicado_por is not distinct from old.publicado_por or new.publicado_por is null) then
+    if old.estado = 'gerando' then return new; end if;
+    -- Pronta ou falhou: só o publicado_por pode virar nulo (usuário apagado).
+    if row(new.estado, new.espec, new.paginas, new.lombada_mm, new.pasta, new.miolo_bytes, new.capa_bytes,
+           new.erro, new.terminado_em)
+       is not distinct from
+       row(old.estado, old.espec, old.paginas, old.lombada_mm, old.pasta, old.miolo_bytes, old.capa_bytes,
+           old.erro, old.terminado_em) then
+      return new;
+    end if;
+  end if;
+  raise exception 'export_imutavel';
 end $$;
 
 create or replace function privado.mensagem_regras() returns trigger
@@ -84,24 +120,24 @@ begin
   return new;
 end $$;
 
-create or replace function privado.export_imutavel() returns trigger
-language plpgsql set search_path = '' as $$
+create or replace function privado.qr_sortear_codigo() returns text
+language plpgsql volatile set search_path = '' as $$
+declare
+  a constant text := '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+  b bytea;
+  v integer;
+  c text := '';
 begin
-  if tg_op = 'UPDATE'
-     and new.id = old.id and new.book_id = old.book_id and new.versao = old.versao
-     and new.conteudo = old.conteudo and new.qr_esperados = old.qr_esperados and new.criado_em = old.criado_em
-     and (new.publicado_por is not distinct from old.publicado_por or new.publicado_por is null) then
-    if old.estado = 'gerando' then return new; end if;
-    -- Pronta ou falhou: só o publicado_por pode virar nulo (usuário apagado).
-    if row(new.estado, new.espec, new.paginas, new.lombada_mm, new.pasta, new.miolo_bytes, new.capa_bytes,
-           new.erro, new.terminado_em)
-       is not distinct from
-       row(old.estado, old.espec, old.paginas, old.lombada_mm, old.pasta, old.miolo_bytes, old.capa_bytes,
-           old.erro, old.terminado_em) then
-      return new;
-    end if;
-  end if;
-  raise exception 'export_imutavel';
+  loop
+    b := uuid_send(gen_random_uuid());
+    for i in 0..15 loop
+      continue when i in (6, 8);  -- bits fixos de versão e variante do uuid v4
+      v := get_byte(b, i);
+      continue when v >= 248;     -- 248 = 8 × 31
+      c := c || substr(a, (v % 31) + 1, 1);
+      if length(c) = 8 then return c; end if;
+    end loop;
+  end loop;
 end $$;
 
 create or replace function public.servico_ouvir_qr(p_codigo text, p_chave text)
@@ -161,7 +197,110 @@ end $$;
 
 drop function privado.excluindo(uuid);
 drop table public.qr_codigos_extintos;
-alter table public.books drop column exclusao_pedida_por, drop column exclusao_pedida_em;
+alter table public.books
+  drop constraint books_exclusao_completa,
+  drop column exclusao_origem, drop column exclusao_pedida_por, drop column exclusao_pedida_em;
+
+-- Compra: as duas funções como estavam (sem aceite nem o ramo do livro excluído).
+create or replace function public.compra_registrar(
+  p_compra uuid,
+  p_ref text,
+  p_acao text,
+  p_valor_centavos integer,
+  p_meio text,
+  p_parcelas integer,
+  p_responsavel uuid,
+  p_alerta text default null
+)
+returns table (book_id uuid, novo boolean, alerta text)
+language plpgsql security definer set search_path = '' as $$
+declare
+  v public.payments%rowtype;
+  v_livro uuid;
+  v_alerta text;
+  v_outro_ref boolean;
+begin
+  select * into v from public.payments where id = p_compra for update;
+  if not found then
+    raise exception 'compra_inexistente';
+  end if;
+  -- Pagamento de outro ref numa compra que já tem o seu (o duplicado).
+  v_outro_ref := v.asaas_ref is not null and v.asaas_ref is distinct from p_ref;
+
+  if p_acao = 'aprovar' then
+    if v.estado in ('retido', 'estornado') then
+      v_alerta := case when v_outro_ref then 'pagamento_duplicado' end;
+    elsif v.book_id is not null then
+      v_alerta := case when v_outro_ref then 'pagamento_duplicado' end;
+    elsif p_valor_centavos is distinct from v.valor_centavos then
+      update public.payments set estado = 'retido', asaas_ref = p_ref, atualizado_em = now()
+      where id = p_compra;
+      v_alerta := 'valor_diferente';
+    else
+      if p_responsavel is null then
+        raise exception 'compra_sem_responsavel';
+      end if;
+      if p_meio not in ('pix', 'cartao') or p_parcelas not between 1 and 12 then
+        raise exception 'compra_acao_invalida';
+      end if;
+      -- A mesma regra do admin: uma só forma de criar livro com plano.
+      v_livro := public.admin_ativar_plano(p_responsavel, null, privado.duracao_plano_meses());
+      update public.payments
+      set estado = 'aprovado', asaas_ref = p_ref, meio = p_meio, parcelas = p_parcelas,
+          book_id = v_livro, aprovado_em = now(), atualizado_em = now()
+      where id = p_compra;
+      if exists (select 1 from public.payments p
+                 where p.email = v.email and p.id <> p_compra and p.estado = 'aprovado'
+                   and p.aprovado_em > now() - interval '24 hours') then
+        v_alerta := 'segunda_compra_24h';
+      end if;
+      if v_alerta is not null and not v_alerta = any (v.alertas) then
+        update public.payments set alertas = alertas || v_alerta where id = p_compra;
+      else
+        v_alerta := null;
+      end if;
+      return query select v_livro, true, v_alerta;
+      return;
+    end if;
+
+  elsif p_acao in ('estorno', 'reter') then
+    if p_acao = 'reter' and p_alerta is null then
+      raise exception 'compra_acao_invalida';
+    end if;
+    if v_outro_ref then
+      -- Estorno ou contestação do pagamento duplicado: avisa, não mexe na compra.
+      v_alerta := coalesce(p_alerta, 'estorno') || '_outro_pagamento';
+    elsif v.estado not in ('retido', 'estornado') then
+      update public.payments
+      set estado = case when p_acao = 'estorno' then 'estornado' else 'retido' end::public.pagamento_estado,
+          asaas_ref = coalesce(v.asaas_ref, p_ref), atualizado_em = now()
+      where id = p_compra;
+      v_alerta := coalesce(p_alerta, 'estorno');
+    else
+      v_alerta := p_alerta;
+    end if;
+
+  elsif p_acao = 'pendente' then
+    if v.estado in ('criado', 'recusado') then
+      update public.payments set estado = 'pendente', atualizado_em = now() where id = p_compra;
+    end if;
+
+  elsif p_acao = 'recusado' then
+    if v.estado in ('criado', 'pendente') then
+      update public.payments set estado = 'recusado', atualizado_em = now() where id = p_compra;
+    end if;
+
+  else
+    raise exception 'compra_acao_invalida';
+  end if;
+
+  if v_alerta is not null and not v_alerta = any (v.alertas) then
+    update public.payments set alertas = alertas || v_alerta where id = p_compra;
+  else
+    v_alerta := null;
+  end if;
+  return query select v.book_id, false, v_alerta;
+end $$;
 
 drop function public.compra_criar(text, text, text, smallint);
 create function public.compra_criar(p_email text, p_dono_hash text, p_ambiente text)
