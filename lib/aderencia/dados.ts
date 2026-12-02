@@ -8,9 +8,9 @@ import {
   ADERENCIA_MAX_HISTORIAS,
   ERROS_DIAS,
 } from "@/lib/config";
-import { lerEventos } from "@/lib/eventos";
+import { inicioDoDiaBrasilia, lerEventos } from "@/lib/eventos";
 import { estadoEfetivo } from "@/lib/plano";
-import { clienteAdmin } from "@/lib/supabase/admin";
+import { clienteAdmin, type ClienteAdmin } from "@/lib/supabase/admin";
 import type { PlanoEstado } from "@/lib/supabase/tipos";
 import { lerEmBlocos } from "@/lib/supabase/paginar";
 import {
@@ -22,7 +22,12 @@ import {
   type EventoLinha,
   type LivroEntrada,
 } from "./calculo";
-import { errosPorRota, jobsQueFalharam, type EventoDeErro } from "./erros";
+import {
+  errosPorRota,
+  jobsQueFalharam,
+  portasBarradasHoje,
+  type EventoDeErro,
+} from "./erros";
 
 async function historiasPorLivro(livro?: string) {
   const db = clienteAdmin();
@@ -231,5 +236,22 @@ export async function carregarErros(agora: Date = new Date()) {
       autor: j.livroId ? (autorDe.get(j.livroId) ?? "(livro)") : null,
     })),
     rotas: errosPorRota(lista, agora),
+    portas: await portasDeHoje(db, agora),
   };
+}
+
+/**
+ * S5 (T69): consulta própria, fora do limite de 2.000 dos erros, para um ataque não empurrar as
+ * falhas reais para fora do painel (e vice-versa). Só as 2 ações, desde a meia-noite de Brasília.
+ */
+async function portasDeHoje(db: ClienteAdmin, agora: Date) {
+  const eventos = await lerEventos(
+    {
+      acoes: ["porta_bloqueada_robo", "porta_limite_rede"],
+      desde: inicioDoDiaBrasilia(agora).toISOString(),
+      limite: 20_000,
+    },
+    db,
+  );
+  return portasBarradasHoje(eventos);
 }

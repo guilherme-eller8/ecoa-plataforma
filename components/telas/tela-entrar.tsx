@@ -6,6 +6,7 @@ import { Botao } from "@/components/ui/botao";
 import { Campo } from "@/components/ui/campo";
 import { Marca } from "@/components/ui/marca";
 import { RodapeTermos } from "@/components/ui/termos";
+import { Turnstile } from "@/components/ui/turnstile";
 import type { AcaoFormulario } from "@/lib/resultado";
 
 const ERROS: Record<string, string> = {
@@ -18,6 +19,8 @@ type Props = {
   pedirLink: AcaoFormulario;
   entrarComGoogle: () => Promise<void> | void;
   emailAberto?: boolean;
+  /** Turnstile invisível do link por e-mail (S5): 2 widgets. */
+  siteKey?: string;
 };
 
 export function TelaEntrar({
@@ -25,6 +28,7 @@ export function TelaEntrar({
   pedirLink,
   entrarComGoogle,
   emailAberto = false,
+  siteKey,
 }: Props) {
   const [mostrarEmail, setMostrarEmail] = useState(emailAberto);
   const [indoAoGoogle, setIndoAoGoogle] = useState(false);
@@ -78,6 +82,12 @@ export function TelaEntrar({
               autoComplete="email"
               inputMode="email"
               required
+            />
+            <Turnstile
+              siteKey={siteKey}
+              acao="entrar"
+              quantos={2}
+              reiniciar={resultado}
             />
             <Botao
               variante="secundario"

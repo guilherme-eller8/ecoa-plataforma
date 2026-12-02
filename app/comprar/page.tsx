@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { TelaComprar } from "@/components/telas/tela-comprar";
 import { PAGINAS_INCLUSAS, PRECO_PLANO } from "@/lib/config";
 import { envPagamento } from "@/lib/env-pagamento";
+import { chaveDoSite } from "@/lib/env-turnstile";
 import { usuarioAtual } from "@/lib/sessao";
 import { iniciarCompra } from "./acoes";
 
@@ -27,6 +28,7 @@ async function Comprar() {
       detalhe={`R$ ${PRECO_PLANO} por um ano de gravações e um livro de ${PAGINAS_INCLUSAS} páginas.`}
       emailInicial={usuario?.email ?? ""}
       iniciar={iniciarCompra}
+      siteKey={chaveDoSite()}
     />
   );
 }

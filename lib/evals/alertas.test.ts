@@ -9,6 +9,7 @@ import { alertasDe, chaveDoAlerta, type FotoDosAlertas } from "./alertas";
 const LIVRO = "00000000-0000-4000-8000-0000000000a1";
 const usd = (brl: number) => brl / COTACAO_USD_BRL;
 const calma: FotoDosAlertas = {
+  limiteRedeFalhouHoje: 0,
   filaParada: [],
   gastoHojeUSD: 0,
   livrosNoTeto: [],
@@ -104,8 +105,9 @@ describe("alertasDe", () => {
       livrosNoTeto: [{ book_id: LIVRO, totalUSD: 100, hojeUSD: 100 }],
       semana: { gastoUSD: 100, perdaUSD: 50 },
       cotas: [{ book_id: LIVRO, pedidos: 40, minutos: 240 }],
+      limiteRedeFalhouHoje: 2,
     });
-    expect(todos).toHaveLength(5);
+    expect(todos).toHaveLength(6);
     const texto = JSON.stringify(todos.map((a) => [a.titulo, a.linhas]));
     expect(texto).not.toContain(LIVRO);
   });
@@ -117,5 +119,13 @@ describe("chaveDoAlerta", () => {
     expect(chaveDoAlerta(a, "2026-12-24", "adm")).toBe(
       "alerta:gasto_dia:todos:2026-12-24:adm",
     );
+  });
+
+  it("limite por rede que falhou hoje vira 1 alerta (S5)", () => {
+    const [a, ...resto] = alertasDe({ ...calma, limiteRedeFalhouHoje: 3 });
+    expect(resto).toEqual([]);
+    expect(a.condicao).toBe("limite_rede_falhou");
+    expect(a.livro).toBeNull();
+    expect(a.linhas[0]).toContain("3 falha");
   });
 });

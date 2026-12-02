@@ -470,6 +470,12 @@ export const varreduraFn = inngest.createFunction(
       return data ?? 0;
     });
 
+    // S5 (T69): contadores por rede das portas públicas com mais de 2 h.
+    const portas = await step.run("portas-contadores", async () => {
+      const { data } = await clienteAdmin().rpc("servico_portas_limpar");
+      return data ?? 0;
+    });
+
     // Prompt 12: rascunhos de mensagem não enviados em 48 h saem com os arquivos (LGPD). Os
     // arquivos primeiro; a linha só sai depois (se o Storage falhar, a próxima varredura tenta).
     const rascunhos = await step.run("mensagens-rascunhos", async () => {
@@ -535,6 +541,7 @@ export const varreduraFn = inngest.createFunction(
       paradas,
       propostas,
       contadores,
+      portas,
       rascunhos,
       compras,
       orfaos,

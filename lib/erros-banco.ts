@@ -91,6 +91,9 @@ export const FRASES_DOS_CODIGOS = {
   // Prompt 14: compra pelo Asaas (P83, T60).
   compra_teto_email:
     "Muitas compras com este e-mail hoje. Tente amanhã ou fale com a gente.",
+  compra_teto_compra:
+    "Esta compra chegou ao limite de tentativas. Comece outra.",
+  porta_invalida: "Não deu certo agora. Tente de novo.",
   compra_teto_global: "Muitas compras agora. Tente de novo em alguns minutos.",
   compra_inexistente: "Não achamos esta compra.",
   compra_sem_responsavel: "Não deu certo agora. Tente de novo.",

@@ -10,6 +10,13 @@ export const DURACAO_PLANO_MESES = 12; // conta a partir da ativação
 // Compra pelo Asaas (P83, P84, T60). Preço e duração acima também são conferidos no banco.
 export const MAX_COMPRAS_POR_EMAIL_DIA = 5; // compras com cobrança, e-mail canônico, 24 h (espelhado no banco)
 export const MAX_COBRANCAS_HORA = 30; // cobranças criadas no Asaas por hora, todas as compras (espelhado no banco)
+export const MAX_COBRANCAS_POR_COMPRA = 6; // Pix ou Checkout criados numa mesma compra, com reserva (S5, T69; espelhado no banco)
+// Limite por rede e por hora nas portas públicas que só o servidor alcança (S5, T69). Chave de
+// rede por HMAC (sem IP no banco); tetos altos pelo CGNAT das operadoras (espelhado no banco).
+export const MAX_COMPRAS_POR_REDE_HORA = 10;
+export const MAX_COBRANCAS_POR_REDE_HORA = 20;
+export const MAX_LINKS_ENTRADA_POR_REDE_HORA = 20;
+export const MAX_MENSAGENS_POR_REDE_HORA = 30; // ceia com a família toda numa só Wi-Fi
 export const MAX_TENTATIVAS_ACESSO = 6; // e-mail de acesso; na última, alerta ao admin (espelhado no banco)
 export const DIAS_RETENCAO_COMPRA = 90; // compra que não virou pagamento é apagada (espelhado no banco)
 export const MAX_PARCELAS_CARTAO = 3; // sem juros (P84)

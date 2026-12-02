@@ -17,10 +17,15 @@ import {
   novoDono,
 } from "@/lib/convite/servidor";
 import { mascararEmail } from "@/lib/convite/textos";
-import { enviarLinkDeEntrada } from "@/lib/entrar/link";
+import { pedirLinkProtegido } from "@/lib/entrar/link";
 import { fraseDoErro } from "@/lib/erros-banco";
 import { hashDoToken } from "@/lib/links";
 import type { Resposta } from "@/lib/livro/tipos";
+import {
+  CAMPO_TOKEN,
+  CAMPO_TOKEN_AUTH,
+  tokenDoFormulario,
+} from "@/lib/seguranca/campos";
 import { clienteAdmin } from "@/lib/supabase/admin";
 import { clienteSessao } from "@/lib/supabase/servidor";
 
@@ -111,12 +116,26 @@ export async function definirEmailDoConvite(
   return pronto;
 }
 
-/** *Receber link por e-mail*: o e-mail vem do convite, lido no servidor pelo token. */
-export async function receberLinkDoConvite(token: string): Promise<Resposta> {
+/**
+ * *Receber link por e-mail*: o e-mail vem do convite, lido no servidor pelo token. S5 (T69): a
+ * mesma sequência de /entrar (desafio, limite por rede, CAPTCHA do Supabase).
+ */
+export async function receberLinkDoConvite(
+  token: string,
+  dados: FormData,
+): Promise<Resposta> {
   const lido = await lerConvite(token);
-  if (lido.estado === "pendente" && lido.nome && lido.email)
-    await enviarLinkDeEntrada(lido.email);
-  return { ok: true };
+  if (lido.estado !== "pendente" || !lido.nome || !lido.email)
+    return { ok: true };
+  const recusa = await pedirLinkProtegido(
+    lido.email,
+    {
+      tokenNosso: tokenDoFormulario(dados, CAMPO_TOKEN),
+      tokenAuth: tokenDoFormulario(dados, CAMPO_TOKEN_AUTH),
+    },
+    "convite",
+  );
+  return recusa ? { ok: false, mensagem: recusa } : { ok: true };
 }
 
 /**

@@ -32,6 +32,8 @@ export default defineConfig({
       QR_REDE_SEGREDO: "segredo_de_rede_de_teste_com_mais_de_32_caracteres",
       // Libera /styleguide e as telas de exemplo no build de produção do teste.
       ECOA_STYLEGUIDE: "1",
+      // S5: Turnstile com as chaves de teste da Cloudflare (nunca vale em produção).
+      TURNSTILE_MODO: "teste",
     },
   },
 });

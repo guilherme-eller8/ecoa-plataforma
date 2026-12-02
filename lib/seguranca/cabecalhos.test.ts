@@ -31,7 +31,7 @@ describe("politicaDeConteudo (produção)", () => {
     expect(d["object-src"]).toEqual(["'none'"]);
     expect(d["base-uri"]).toEqual(["'none'"]);
     expect(d["frame-ancestors"]).toEqual(["'none'"]);
-    expect(d["frame-src"]).toEqual(["'none'"]);
+    expect(d["frame-src"]).toEqual(["https://challenges.cloudflare.com"]);
     expect(d["connect-src"]).toEqual([
       "'self'",
       "https://abcd.supabase.co",
@@ -63,6 +63,27 @@ describe("politicaDeConteudo (produção)", () => {
   });
 });
 
+describe("Turnstile (S5)", () => {
+  it("a origem do Turnstile só em script-src e frame-src", () => {
+    for (const previa of [false, true]) {
+      const d = diretivas(politicaDeConteudo({ supabaseUrl: URL_SB, previa }));
+      const com = Object.entries(d)
+        .filter(([, v]) => v.includes("https://challenges.cloudflare.com"))
+        .map(([k]) => k)
+        .sort();
+      expect(com).toEqual(["frame-src", "script-src"]);
+    }
+  });
+
+  it("'none' nunca junto de uma origem", () => {
+    for (const o of [{}, { previa: true }, { dev: true }]) {
+      const d = diretivas(politicaDeConteudo({ supabaseUrl: URL_SB, ...o }));
+      for (const v of Object.values(d) as string[][])
+        if (v.includes("'none'")) expect(v).toEqual(["'none'"]);
+    }
+  });
+});
+
 describe("dev e prévia", () => {
   it("dev libera eval e o websocket do HMR", () => {
     const d = diretivas(
@@ -77,7 +98,10 @@ describe("dev e prévia", () => {
     const d = diretivas(
       politicaDeConteudo({ supabaseUrl: URL_SB, previa: true }),
     );
-    expect(d["frame-src"]).toEqual(["https://vercel.live"]);
+    expect(d["frame-src"]).toEqual([
+      "https://challenges.cloudflare.com",
+      "https://vercel.live",
+    ]);
     expect(d["script-src"]).toContain("https://vercel.live");
   });
 });

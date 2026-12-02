@@ -29,10 +29,30 @@ test("a marca usa a fonte do livro (Newsreader)", async ({ page }) => {
 test("o link por e-mail revela o campo e responde igual para qualquer e-mail", async ({
   page,
 }) => {
+  // S5: o e2e roda com TURNSTILE_MODO=teste; o script da Cloudflare é simulado. São 2 widgets:
+  // o token que nós conferimos e o do CAPTCHA do Supabase.
+  await page.route("https://challenges.cloudflare.com/**", (r) =>
+    r.fulfill({
+      contentType: "application/javascript",
+      body: `window.__campos = []; window.turnstile = {
+        render(el, o) { window.__campos.push(o["response-field-name"]);
+          const i = document.createElement("input"); i.type = "hidden";
+          i.name = o["response-field-name"]; i.value = "tok"; el.appendChild(i);
+          return "w" + window.__campos.length; },
+        reset() {}, remove() {} };`,
+    }),
+  );
   await page.goto("/entrar");
   await page
     .getByRole("button", { name: "Prefiro receber um link por e-mail" })
     .click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => (window as unknown as { __campos?: string[] }).__campos,
+      ),
+    )
+    .toEqual(["cf-turnstile-response", "cf-turnstile-auth"]);
   await page.getByLabel("Seu e-mail").fill("ninguem@exemplo.com");
   await page.getByRole("button", { name: "Receber link" }).click();
   await expect(page.getByRole("status")).toHaveText(
