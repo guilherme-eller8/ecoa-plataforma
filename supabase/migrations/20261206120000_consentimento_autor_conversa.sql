@@ -95,7 +95,10 @@ begin
   end if;
   return true;
 end $$;
+-- O novo dono precisa de CREATE no schema só durante a troca (a migration 114 tirou de propósito).
+grant create on schema public to porta_autor;
 alter function public.autor_consentir(text, smallint, text) owner to porta_autor;
+revoke create on schema public from porta_autor;
 revoke all on function public.autor_consentir(text, smallint, text) from public, authenticated;
 grant execute on function public.autor_consentir(text, smallint, text) to anon;
 

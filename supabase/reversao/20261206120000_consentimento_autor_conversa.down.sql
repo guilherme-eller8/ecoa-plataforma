@@ -120,7 +120,9 @@ begin
   where id = v_livro and autor_consentimento_em is null;
   return true;
 end $$;
+grant create on schema public to porta_autor;
 alter function public.autor_consentir(text, smallint) owner to porta_autor;
+revoke create on schema public from porta_autor;
 revoke all on function public.autor_consentir(text, smallint) from public, authenticated;
 grant execute on function public.autor_consentir(text, smallint) to anon;
 
