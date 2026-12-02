@@ -4,14 +4,15 @@
 // gravação guardada no aparelho leva a história: recuperada depois, ela volta para a mesma
 // história, nunca vira uma nova (P53). Design: docs/designs/ia-sob-controle.md, seção 4.5.
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { PasseOCelular } from "@/components/autor/passe-o-celular";
 import { Gravar } from "@/components/gravacao/gravar";
 import { classesDoBotao } from "@/components/ui/botao";
 import { DicaPrimeiraVez } from "@/components/ui/dica";
 import { enviarPorTus } from "@/lib/audios/tus";
 import type { AdaptadorEnvio, SubirBlob } from "@/lib/gravacao/envio";
 import { armazemIndexedDb, type Armazem } from "@/lib/gravacao/local";
-import type { AcoesAudios } from "@/lib/livro/tipos";
+import type { AcoesAudios, AcoesConsentimentoAutor } from "@/lib/livro/tipos";
 
 /** As ações de áudio do livro, com a história (sem lote de conversa). */
 export function adaptadorDaHistoria(
@@ -45,6 +46,8 @@ export function TelaGravarMais({
   historia,
   podeEscrever,
   acoes,
+  autor,
+  consentimento,
   armazem,
   subir,
 }: {
@@ -52,6 +55,9 @@ export function TelaGravarMais({
   historia: { id: string; titulo: string };
   podeEscrever: boolean;
   acoes: AcoesAudios;
+  /** S4 (P88): gravar mais também é conversa; pede o sim do autor antes. */
+  autor: { nome: string; consentiu: boolean; revogou: boolean };
+  consentimento: AcoesConsentimentoAutor;
   armazem?: Armazem;
   subir?: SubirBlob;
 }) {
@@ -61,6 +67,19 @@ export function TelaGravarMais({
     [acoes, historia.id],
   );
   const voltar = `/livro/${livroId}/historias/${historia.id}`;
+  const [consentiu, setConsentiu] = useState(autor.consentiu);
+  if (podeEscrever && !consentiu)
+    return (
+      <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-8 px-5 pt-8 pb-12 md:max-w-2xl lg:max-w-3xl">
+        <PasseOCelular
+          autor={autor.nome}
+          revogou={autor.revogou}
+          voltar={voltar}
+          consentir={consentimento.consentirAutor}
+          aoConsentir={() => setConsentiu(true)}
+        />
+      </main>
+    );
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-8 px-5 pt-8 pb-12 md:max-w-2xl lg:max-w-3xl">
       <Link

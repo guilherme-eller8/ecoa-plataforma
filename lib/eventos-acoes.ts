@@ -93,6 +93,8 @@ export const ACOES = [
   // S2: segunda etapa do admin (código do app autenticador). Sem detalhes.
   "admin_segunda_etapa_ok",
   "admin_segunda_etapa_falhou",
+  // S4: o autor pediu para parar (revogação pelo admin, T68). Sem detalhes.
+  "autor_revogou",
 ] as const;
 
 export const PAPEIS = [

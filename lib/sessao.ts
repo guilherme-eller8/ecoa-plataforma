@@ -56,6 +56,8 @@ export type LivroDoMembro = {
   plano_estado: PlanoEstado;
   plano_vence_em: string | null;
   ia_consentimento_em: string | null;
+  autor_consentimento_versao: number | null; // S4 (P88)
+  autor_consentimento_revogado_em: string | null;
   papel: PapelMembro;
 };
 
@@ -67,7 +69,7 @@ export async function livrosDoMembro(
   const { data } = await supabase
     .from("book_members")
     .select(
-      "papel, books!inner(id, autor_nome, autor_apelido, autor_celular, autor_parentesco, autor_foto_id, configuracao, plano_estado, plano_vence_em, ia_consentimento_em, criado_em)",
+      "papel, books!inner(id, autor_nome, autor_apelido, autor_celular, autor_parentesco, autor_foto_id, configuracao, plano_estado, plano_vence_em, ia_consentimento_em, autor_consentimento_versao, autor_consentimento_revogado_em, criado_em)",
     )
     .eq("user_id", usuarioId);
   return (

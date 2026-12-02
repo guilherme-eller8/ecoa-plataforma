@@ -20,6 +20,8 @@ export type PedidoDaLista = {
 
 export type AcoesExclusoes = {
   registrarPedido: (livro: string) => Promise<Resposta>;
+  /** S4 (B4): revoga o sim do autor, desliga o link e registra o pedido. */
+  autorPediuParaParar: (livro: string) => Promise<Resposta>;
   cancelarPedido: (livro: string) => Promise<Resposta>;
   excluirAgora: (livro: string, confirmacao: string) => Promise<Resposta>;
 };
@@ -44,7 +46,7 @@ export function TelaExclusoes({
       {pedidos.length === 0 ? (
         <EstadoVazio
           frase="Nenhum pedido de exclusão em aberto."
-          acao={<RegistrarPedido registrar={acoes.registrarPedido} />}
+          acao={<RegistrarPedido acoes={acoes} />}
         />
       ) : (
         <>
@@ -53,7 +55,7 @@ export function TelaExclusoes({
               <Pedido key={p.livro} pedido={p} acoes={acoes} />
             ))}
           </ul>
-          <RegistrarPedido registrar={acoes.registrarPedido} />
+          <RegistrarPedido acoes={acoes} />
         </>
       )}
     </main>
@@ -134,12 +136,9 @@ function Pedido({
   );
 }
 
-function RegistrarPedido({
-  registrar,
-}: {
-  registrar: AcoesExclusoes["registrarPedido"];
-}) {
+function RegistrarPedido({ acoes }: { acoes: AcoesExclusoes }) {
   const [livro, setLivro] = useState("");
+  const [autorParou, setAutorParou] = useState(false);
   const [aviso, setAviso] = useState<{ ok: boolean; frase: string } | null>(
     null,
   );
@@ -162,22 +161,39 @@ function RegistrarPedido({
           disabled={!livro.trim()}
           onClick={() =>
             iniciar(async () => {
-              const r = await registrar(livro);
+              const r = autorParou
+                ? await acoes.autorPediuParaParar(livro)
+                : await acoes.registrarPedido(livro);
               setAviso(
                 r.ok
                   ? {
                       ok: true,
-                      frase: "Pedido registrado. Carência de 7 dias.",
+                      frase: autorParou
+                        ? "Gravação parada, link desligado e pedido registrado. Carência de 7 dias."
+                        : "Pedido registrado. Carência de 7 dias.",
                     }
                   : { ok: false, frase: r.mensagem },
               );
-              if (r.ok) setLivro("");
+              if (r.ok) {
+                setLivro("");
+                setAutorParou(false);
+              }
             })
           }
         >
           Registrar
         </Botao>
       </div>
+      <label className="text-ui-15 text-tinta flex items-start gap-3">
+        <input
+          type="checkbox"
+          checked={autorParou}
+          onChange={(e) => setAutorParou(e.target.checked)}
+          className="accent-floresta mt-0.5 size-5 shrink-0"
+        />
+        O autor pediu para parar de gravar: revoga o sim dele e desliga o link
+        agora.
+      </label>
       {aviso ? <Aviso ok={aviso.ok}>{aviso.frase}</Aviso> : null}
     </section>
   );

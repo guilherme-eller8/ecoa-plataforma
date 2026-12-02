@@ -11,7 +11,7 @@ import {
   esquemaPreparoDoAutor,
   type GravacaoParaPreparar,
 } from "@/lib/autor/tipos";
-import { CONSENTIMENTO_AUTOR_VERSAO } from "@/lib/config";
+import { provaDoConsentimento } from "@/lib/autor/consentimento";
 import { fraseDoErro } from "@/lib/erros-banco";
 import { registrarEvento } from "@/lib/eventos";
 import type { CodigoEnvio, Preparo, RespostaEnvio } from "@/lib/gravacao/envio";
@@ -92,9 +92,10 @@ async function assinarCaminho(
 
 export async function consentir(token: string) {
   if (!tokenValido.safeParse(token).success) return LINK_INVALIDO;
+  // Versão e hash do texto exato (T68): o banco guarda a prova no histórico.
   const { data, error } = await clienteAnonimo().rpc("autor_consentir", {
     p_token: token,
-    p_versao: CONSENTIMENTO_AUTOR_VERSAO,
+    ...provaDoConsentimento(),
   });
   if (error || !data) return LINK_INVALIDO;
   after(async () => {
@@ -110,6 +111,7 @@ export async function consentir(token: string) {
         papel: "autor",
         acao: "autor_consentiu",
         livro: a.book_id,
+        detalhes: { origem: "link_autor" },
       });
   });
   return { ok: true as const };

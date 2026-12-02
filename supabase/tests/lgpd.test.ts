@@ -62,6 +62,12 @@ async function livroCheio(responsavel: string, autor = "Jair") {
     [gravacao, livro, caminho],
   );
   await objeto("audios", caminho, 1000);
+  // S4: histórico do sim do autor (só insert; sai com o livro pela porta da exclusão).
+  await sql(
+    `insert into public.autor_consentimentos (book_id, tipo, versao, texto_sha256, origem)
+     values ($1, 'sim', 3, repeat('a', 64), 'conversa')`,
+    [livro],
+  );
   const [{ id: mae }] = await sql<{ id: string }>(
     `insert into public.stories (book_id, estado, pronta_em) values ($1, 'pronta', now()) returning id`,
     [livro],

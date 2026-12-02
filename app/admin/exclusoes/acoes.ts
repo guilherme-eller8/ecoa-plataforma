@@ -42,6 +42,43 @@ export async function registrarPedido(livro: string): Promise<Resposta> {
   return { ok: true };
 }
 
+/**
+ * O autor pediu para parar (B4, P88, T68): revoga o sim (o histórico guarda a prova e bloqueia
+ * o sim pela conversa), desliga o link do autor e registra o pedido de exclusão (P87).
+ * Roteiro: docs/lgpd/roteiros.md §5.
+ */
+export async function autorPediuParaParar(livro: string): Promise<Resposta> {
+  const quem = await admin();
+  if (!quem) return NEGADO;
+  const l = id.safeParse(livro.trim());
+  if (!l.success) return { ok: false, mensagem: "Confira o id do livro." };
+  const db = clienteAdmin();
+  const { data, error } = await db.rpc("admin_revogar_consentimento_autor", {
+    p_livro: l.data,
+    p_admin: quem.id,
+  });
+  if (error) return { ok: false, mensagem: fraseDoErro(error) };
+  if (!data) return { ok: false, mensagem: "Confira o id do livro." };
+  // O link antigo para na hora; um novo só sai quando o autor quiser voltar.
+  const { error: e2 } = await db
+    .from("author_access")
+    .update({ revogado_em: new Date().toISOString() })
+    .eq("book_id", l.data)
+    .is("revogado_em", null);
+  if (e2)
+    return {
+      ok: false,
+      mensagem: "O sim foi revogado, mas o link não. Tente de novo.",
+    };
+  await registrarEvento({
+    quem: quem.id,
+    papel: "admin",
+    acao: "autor_revogou",
+    livro: l.data,
+  });
+  return registrarPedido(l.data);
+}
+
 export async function cancelarPedido(livro: string): Promise<Resposta> {
   const quem = await admin();
   if (!quem) return NEGADO;

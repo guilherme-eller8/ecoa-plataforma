@@ -45,6 +45,7 @@ async function GravarConversa({
         (p) => p.estado === "para_enviar" || p.estado === "enviada",
       )}
       acoes={acoesDoLivro(id).audios}
+      consentimento={acoesDoLivro(id).consentimento}
       perguntaInicial={pergunta}
       bemvindo={bemvindo}
     />

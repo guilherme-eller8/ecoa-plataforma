@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   ativarPlano,
   como,
+  consentirAutor,
   criarBanco,
   criarUsuario,
   reverter,
@@ -36,11 +37,13 @@ describe("divisao", () => {
     const A = await ativarPlano(db, ana, "Nelson");
     const B = await ativarPlano(db, beto, "Zé");
     const C = await ativarPlano(db, beto, "Cota");
-    for (const l of [A, B, C])
+    for (const l of [A, B, C]) {
       await db.query(
         `update public.books set ia_consentimento_em = now(), ia_consentimento_versao = 1 where id = $1`,
         [l],
       );
+      await consentirAutor(db, l); // S4: conversa só com o sim do autor
+    }
 
     async function rec(
       livro: string,

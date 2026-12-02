@@ -382,6 +382,7 @@ describe("regras genéricas (pegam tabela ou função nova esquecida)", () => {
     );
     expect(r.rows.map((f) => f.nome)).toEqual([
       "privado.apelidos_validos",
+      "privado.consentimento_autor_versao", // S4: a política de recordings compara a versão
       "privado.eh_membro",
       "privado.eh_responsavel",
       "privado.excluindo", // só lê o GUC da exclusão (as guardas rodam com o papel de quem apaga)
@@ -393,6 +394,7 @@ describe("regras genéricas (pegam tabela ou função nova esquecida)", () => {
       "public.cancelar_convite",
       "public.cancelar_exclusao",
       "public.confirmar_divisao",
+      "public.consentir_pelo_autor", // S4: o autor toca no celular do membro (P88)
       "public.consentir_processamento_ia",
       "public.criar_qr",
       "public.definir_e_aceitar_convite",

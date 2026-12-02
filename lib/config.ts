@@ -120,7 +120,7 @@ export const GRAVACAO_KBPS = 48; // voz em Opus/AAC; 30 min ≈ 11 MB
 export const MAX_GRAVACOES_AUTOR_DIA = 30; // espelhado, por livro, pelo link do autor (T29)
 export const MAX_MB_AUTOR_DIA = 300; // espelhado, por livro, pelo link do autor (T29)
 export const MAX_ENVIOS_ABERTOS_AUTOR = 5; // espelhado no SQL de autor_preparar_gravacao
-export const CONSENTIMENTO_AUTOR_VERSAO = 2; // mudou a frase? suba a versão (v2 cita a IA, P41)
+export const CONSENTIMENTO_AUTOR_VERSAO = 3; // espelhado no banco; v3 cita IA fora do Brasil e desistir (P88). Mudou a frase? Suba e veja lib/autor/consentimento.ts
 export const MAX_ARQUIVOS_LOTE = 30; // por upload em lote
 
 // ── Áudios recebidos (prompt 5A) ─────────────────────────────────────────
@@ -202,7 +202,7 @@ export const MAX_TRANSCRICOES_POR_DIA = 60; // espelhado: tentativas por livro, 
 export const MENSAGEM_OUVIR_URL_S = 10 * 60; // validade da URL assinada que o membro ouve
 export const MENSAGEM_TRANSCREVER_TIMEOUT_S = 45; // corte do pedido ao Scribe (a reserva dura 2 min)
 export const MENSAGEM_RASCUNHO_DURA_H = 48; // espelhado: rascunho não enviado é apagado depois disso
-export const CONSENTIMENTO_MENSAGEM_VERSAO = 1; // mudou a frase? suba a versão
+export const CONSENTIMENTO_MENSAGEM_VERSAO = 2; // v2: declaração do adulto pela criança (C3, P88); mudou a frase? suba a versão
 export const TEXTO_PERGUNTA_MAX = 500; // igual ao CHECK de prompts e poll_items
 
 // ── IA (laboratório e pipeline) ──────────────────────────────────────────

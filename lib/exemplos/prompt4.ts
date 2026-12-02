@@ -26,6 +26,8 @@ export const LIVRO_JAIR: LivroDaTela = {
   podeEscrever: true,
   ehResponsavel: true,
   iaConfirmada: true,
+  autorConsentiu: true, // S4: as telas de gravar abrem direto; a do pedido sobrescreve
+  autorRevogou: false,
 };
 
 export const LIVRO_NOVO: LivroDaTela = {

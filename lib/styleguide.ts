@@ -168,6 +168,9 @@ export const TELAS = [
   "segunda-etapa-cadastrar",
   "segunda-etapa-qr",
   "segunda-etapa-codigo",
+  // S4: o sim do autor no modo conversa
+  "gravar-conversa-consentimento",
+  "gravar-conversa-revogado",
 ] as const;
 export type Tela = (typeof TELAS)[number];
 

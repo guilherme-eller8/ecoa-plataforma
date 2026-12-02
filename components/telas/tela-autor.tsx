@@ -3,10 +3,9 @@
 // Área do autor (/a/[token], sem login, M7 e M11). Regras do autor: pergunta com 28 px ou mais,
 // texto com 20 px, alvos de 56 px, botão de gravar de 120 px. Uma ação principal por tela.
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { PedidoDeConsentimentoAutor } from "@/components/autor/pedido-consentimento";
 import { Gravar } from "@/components/gravacao/gravar";
-import { Aviso } from "@/components/ui/aviso";
-import { LinkPrivacidade } from "@/components/ui/termos";
 import { Botao, classesDoBotao } from "@/components/ui/botao";
 import { IconeMicrofone, IconePausa, IconeTocar } from "@/components/ui/icones";
 import { MarcaEcoa } from "@/components/ui/marca";
@@ -57,8 +56,6 @@ function PrimeiraAbertura({
   consentir: AcoesAutor["consentir"];
   aoConsentir: () => void;
 }) {
-  const [pendente, iniciar] = useTransition();
-  const [erro, setErro] = useState<string | null>(null);
   return (
     <Moldura>
       <MarcaEcoa />
@@ -68,26 +65,10 @@ function PrimeiraAbertura({
       <p className="font-livro text-livro-28 text-tinta leading-snug">
         Toque no círculo e conte. Pode pausar quando quiser.
       </p>
-      <p className="text-ui-20 text-tinta">
-        Suas histórias vão virar um livro para a sua família. Podemos guardar a
-        sua voz e escrever o texto com ajuda de inteligência artificial?
-      </p>
-      <Botao
-        tamanho="autor"
-        larguraTotal
-        carregando={pendente}
-        onClick={() =>
-          iniciar(async () => {
-            const r = await consentir();
-            if (!r.ok) return setErro(r.mensagem ?? "Não deu certo agora.");
-            aoConsentir();
-          })
-        }
-      >
-        Sim, pode guardar
-      </Botao>
-      <LinkPrivacidade />
-      {erro ? <Aviso ok={false}>{erro}</Aviso> : null}
+      <PedidoDeConsentimentoAutor
+        consentir={consentir}
+        aoConsentir={aoConsentir}
+      />
     </Moldura>
   );
 }

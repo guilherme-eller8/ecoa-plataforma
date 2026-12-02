@@ -255,6 +255,12 @@ function leiaMe(autor: string) {
   ].join("\n");
 }
 
+const ORIGEM_DO_SIM: Record<string, string> = {
+  link_autor: "pelo link do autor",
+  conversa: "na conversa",
+  admin: "registrado pela Ecoa",
+};
+
 /** Os dados da própria pessoa e do contrato (art. 18): conta, aceites, consentimentos, pagamento. */
 async function dadosDaConta(
   livro: LivroDoMembro,
@@ -262,20 +268,27 @@ async function dadosDaConta(
   aceites: { versao: number; origem: string; aceito_em: string }[],
 ) {
   const admin = clienteAdmin();
-  const [{ data: livroDb }, { data: pagamentos }] = await Promise.all([
-    admin
-      .from("books")
-      .select(
-        "autor_consentimento_em, autor_consentimento_versao, ia_consentimento_em",
-      )
-      .eq("id", livro.id)
-      .maybeSingle(),
-    admin
-      .from("payments")
-      .select("aprovado_em, valor_centavos, meio, parcelas")
-      .eq("book_id", livro.id)
-      .eq("estado", "aprovado"),
-  ]);
+  const [{ data: livroDb }, { data: pagamentos }, { data: historico }] =
+    await Promise.all([
+      admin
+        .from("books")
+        .select(
+          "autor_consentimento_em, autor_consentimento_versao, ia_consentimento_em",
+        )
+        .eq("id", livro.id)
+        .maybeSingle(),
+      admin
+        .from("payments")
+        .select("aprovado_em, valor_centavos, meio, parcelas")
+        .eq("book_id", livro.id)
+        .eq("estado", "aprovado"),
+      // S4 (T68): o histórico do sim do autor (sem quem segurava o celular: é outro titular).
+      admin
+        .from("autor_consentimentos")
+        .select("tipo, versao, origem, criado_em")
+        .eq("book_id", livro.id)
+        .order("criado_em"),
+    ]);
   const linhas = [
     `E-mail da conta: ${usuario.email ?? "-"}`,
     `Papel no livro: ${livro.papel === "responsavel" ? "responsável" : "co-facilitador"}`,
@@ -291,6 +304,10 @@ async function dadosDaConta(
     "Consentimentos do livro:",
     `- autor (voz e texto com IA): ${livroDb?.autor_consentimento_em ? `${dataCurta(livroDb.autor_consentimento_em)}, versão ${livroDb.autor_consentimento_versao}` : "ainda não"}`,
     `- responsável (processamento com IA fora do Brasil): ${livroDb?.ia_consentimento_em ? dataCurta(livroDb.ia_consentimento_em) : "ainda não"}`,
+    ...(historico ?? []).map(
+      (h) =>
+        `- histórico do autor: ${h.tipo === "sim" ? `sim, versão ${h.versao}` : "pediu para parar"}, ${dataCurta(h.criado_em)} (${ORIGEM_DO_SIM[h.origem]})`,
+    ),
     "",
     "Pagamentos:",
     ...((pagamentos ?? []).length

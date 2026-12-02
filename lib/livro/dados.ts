@@ -1,5 +1,5 @@
 import "server-only";
-import { LEMBRETE_APOS_DIAS } from "@/lib/config";
+import { CONSENTIMENTO_AUTOR_VERSAO, LEMBRETE_APOS_DIAS } from "@/lib/config";
 import { envLinks } from "@/lib/env-links";
 import { tokenDoLink, urlAutor, urlFamilia } from "@/lib/links";
 import { assinarLeitura } from "@/lib/storage/assinar";
@@ -50,7 +50,16 @@ export async function livroDaTela(
     podeEscrever,
     ehResponsavel: livro.papel === "responsavel",
     iaConfirmada: Boolean(livro.ia_consentimento_em),
+    autorConsentiu: autorConsentiu(livro),
+    autorRevogou: Boolean(livro.autor_consentimento_revogado_em),
   };
+}
+
+/** S4 (P88): sim do autor na versão atual (o banco confere de novo na gravação). */
+export function autorConsentiu(livro: {
+  autor_consentimento_versao: number | null;
+}): boolean {
+  return (livro.autor_consentimento_versao ?? 0) >= CONSENTIMENTO_AUTOR_VERSAO;
 }
 
 /** Lembrar com carinho (P62): enviada, e 3 dias desde o envio ou desde o último lembrete. */

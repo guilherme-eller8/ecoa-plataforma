@@ -3,6 +3,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { provaDoConsentimento } from "@/lib/autor/consentimento";
 import {
   ativarPlano,
   como,
@@ -82,7 +83,11 @@ async function preparar(
 
 async function consentir(token: string) {
   return como(db, "anon", {}, (tx) =>
-    tx.query(`select public.autor_consentir($1, 1::smallint)`, [token]),
+    tx.query(`select public.autor_consentir($1, $2::smallint, $3)`, [
+      token,
+      provaDoConsentimento().p_versao,
+      provaDoConsentimento().p_texto_sha256,
+    ]),
   );
 }
 
@@ -165,7 +170,7 @@ describe("preparar gravação", () => {
       `select autor_consentimento_versao from public.books where id = $1`,
       [livroA],
     );
-    expect(b.rows[0].autor_consentimento_versao).toBe(1);
+    expect(b.rows[0].autor_consentimento_versao).toBe(3);
     const r = await preparar(tokenA);
     expect(r.erro).toBeUndefined();
     expect(r.dados?.caminho).toBe(`livros/${livroA}/audios/${r.id}.webm`);

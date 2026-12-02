@@ -92,6 +92,7 @@ Decisão nova aprovada: entra no fim da tabela em `docs/decisoes.md` **e** ganha
 - **P84** Cartão em até 3x sem juros; sem 4x a 12x.
 - **P85** `/termos` e `/privacidade` com versão; aceite por frase na compra e no convite, tela única para quem já usa; registro em `aceites`.
 - **P86** Baixar tudo: só o responsável, partes `.zip` de até 200 MB montadas na hora; PDFs pela versão publicada; 10 partes por hora.
+- **P88** Modo conversa e Gravar mais pedem o sim do próprio autor ("Passe o celular"), texto v3 igual ao do link; áudio enviado segue P41; revogar = parar e pedido de exclusão; mensagem com a declaração pela criança.
 - **P87** Exclusão por pedido: responsável pede (ou admin registra), 7 dias de carência, membros avisados, só o admin executa; QR passa a dizer "removida"; fica o pagamento.
 
 ## Técnicas
@@ -163,3 +164,4 @@ Decisão nova aprovada: entra no fim da tabela em `docs/decisoes.md` **e** ganha
 - **T65** Arquivos copiados de hora em hora no R2 (outra conta, trava de 30 dias); purga LGPD só com marca de exclusão e depois da trava; `npm run backup` ensaia e restaura.
 - **T66** Admin só com papel admin **e** sessão aal2 (TOTP); `nivelAdmin` no proxy, na sessão e em `exigirAdmin`; cadastro e código em `/entrar/segunda-etapa`.
 - **T67** CSP sem nonce (PPR): scripts inline liberados, todo o resto fechado (sem moldura, sem envio para fora do site e do Supabase); `nosniff`, `no-referrer`, Permissions-Policy, HSTS, COOP.
+- **T68** `autor_consentimentos` só insert (versão, hash, origem, quem segurava); RLS de conversa exige a versão atual; revogação pelo admin bloqueia o sim pela conversa; reversão trava com histórico.

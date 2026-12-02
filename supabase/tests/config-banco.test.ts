@@ -44,6 +44,7 @@ describe("lib/config.ts x banco", () => {
     ["max_nomes_glossario", config.MAX_NOMES_GLOSSARIO],
     ["max_nomes_por_historia", config.MAX_NOMES_POR_HISTORIA],
     ["consentimento_ia_versao", config.CONSENTIMENTO_IA_VERSAO],
+    ["consentimento_autor_versao", config.CONSENTIMENTO_AUTOR_VERSAO],
     ["max_historias_divisao", config.MAX_HISTORIAS_DIVISAO],
     ["espera_lote_h", config.ESPERA_LOTE_H],
     ["max_min_conteiner", config.MAX_MIN_CONTEINER],
