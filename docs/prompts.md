@@ -397,3 +397,70 @@ Problema: no modo conversa, o centro do produto, só o responsável confirma que
 
 Aceite: num livro novo, abro Gravar conversa no celular, vejo "Passe o celular", o toque grava data, versão e origem, e a gravação começa; num livro com consentimento pelo link, não aparece.
 ```
+
+## Segurança antes de vender (auditoria de 01/12/2026, portão 2)
+
+Os dois prompts abaixo saem **antes de o pagamento sair do modo de teste** (T58: produção em sandbox até o CNPJ). Ordem: S6 primeiro se o CNPJ e a data da revisão jurídica já existirem; senão, S5. Regras comuns: as mesmas do portão 1 (um prompt por sessão, Gate de fim de tarefa, SQL de subida e reversão antes de aplicar, nada de valor secreto no repositório público).
+
+**Lição do portão 1, vale para os dois:** o PGlite roda como superusuário e não pega erro de permissão. Antes de aplicar em produção, rode a migration num branch do Supabase ou confira cada `alter ... owner`, `grant` e `revoke` contra os papéis reais (`porta_autor`, `authenticated`, `anon`). A ordem do deploy é sempre migration primeiro, merge logo depois.
+
+## Prompt S5. Compra e portas públicas à prova de robô [EGM]
+
+```
+Leia CLAUDE.md, docs/mapa.md (Compra pelo Asaas, LGPD, Rotas), docs/decisoes-resumo.md (P83, T44, T60, T61, T67), docs/designs/compra-asaas.md (só as seções de limites e conferência), lib/qr/rede.ts e a migration 20261203120000_compra_asaas.sql (compra_criar e os tetos). Use o EGM (mexe em schema e em portas sem login).
+
+Problema (auditoria J2, J3, O5):
+- J3: a compra não tem desafio contra robô, e o teto MAX_COBRANCAS_HORA (30, espelhado no banco) vale para todas as compras juntas. Um script que cria 30 cobranças por hora trava as vendas de todo mundo. Hoje o pagamento está em sandbox, então a porta está fechada; abre no dia do CNPJ.
+- J2: as portas públicas (/entrar link por e-mail, /comprar, /m mensagem, /f família, /a autor, /ouvir) têm teto por livro e por link, mas não por IP.
+- O5: nenhuma regra própria no firewall da Vercel.
+
+Pré-requisito do Guilherme: conta no Cloudflare (já existe, do backup) para criar um widget do Turnstile, ou decisão de usar outro desafio. Peça a chave por request_credential, nunca no chat.
+
+1. Desafio contra robô (Cloudflare Turnstile, modo "managed", sem quebra-cabeça para quem é gente):
+   - Na compra (/comprar, antes de compra_criar) e no pedido de link por e-mail (/entrar). Conferência no servidor (siteverify) antes de qualquer chamada ao banco ou ao Asaas; token de uso único; falha = frase curta, sem dizer por quê.
+   - Fora das portas do autor (/a) e da família (/f, /m): a régua do avô de 80 anos manda. Ali vale só o limite por IP do item 2.
+   - CSP (lib/seguranca/cabecalhos.ts): acrescentar só as origens do Turnstile em script-src, frame-src e connect-src, com teste. O e2e de cabeçalhos continua passando.
+   - Variáveis TURNSTILE_SITE_KEY (pública) e TURNSTILE_SECRET_KEY (só Production e .env.local). Sem elas: em produção a compra fica fechada com aviso ao admin; em dev e no e2e, um modo de teste explícito.
+2. Limite por rede, no banco, sem guardar IP:
+   - Reaproveitar chaveDeRede (lib/qr/rede.ts, HMAC do IP com segredo, T44). Tabela de contagem por (porta, chave de rede, janela) com limpeza na varredura; nunca o IP puro (LGPD).
+   - Tetos novos em lib/config.ts, espelhados no banco: compras por rede por hora, links de entrada por rede por hora, mensagens por rede por hora. Mostre os números propostos no design.
+   - O teto global de cobranças continua, mas como disjuntor: ao bater, alerta ao admin (lib/inngest/alertas.ts, 1 por dia) e a compra mostra "volte em alguns minutos". Pesar no design: subir o teto global quando o limite por rede existir.
+3. Firewall da Vercel: regras próprias (rate limit em /comprar, /entrar e /api/asaas; bloquear métodos que o app não usa). Confira o que o plano Hobby permite; o que só existe no Pro vai para a lista do T39. Configurar pelo MCP da Vercel e documentar em docs/seguranca/firewall.md.
+4. Eventos: compra_bloqueada_robo e porta_limite_rede (só a porta e o tipo, nunca IP nem e-mail), linha em lib/eventos-acoes.ts; o painel de erros do admin mostra a contagem do dia.
+5. Testes: siteverify falso (aceita, recusa, token repetido); limite por rede no PGlite (estoura, outra rede passa, janela vira); teto global vira disjuntor com alerta; e2e da compra com o widget em modo de teste; os testes de compra que já existem continuam passando.
+
+Aceite: no sandbox, um script que tenta 50 compras seguidas da mesma rede é barrado na 6ª (ou no número aprovado) sem travar a compra de outra rede; no celular, uma compra de verdade passa sem desafio visível; o link do autor e o da família continuam sem nenhum passo a mais.
+```
+
+## Prompt S6. Controlador, registro, RIPD e política v2 [EGM]
+
+```
+Leia CLAUDE.md, docs/mapa.md (LGPD), docs/decisoes-resumo.md (P85 a P88, T62 a T68), docs/designs/lgpd.md §8 e §11, docs/lgpd/roteiros.md, docs/seguranca/s0-checklist.md §7 e §8, docs/seguranca/backup.md (seção LGPD) e lib/termos/ inteiro. Use o EGM (termos versionados, aceite e schema de retenção).
+
+Pré-requisitos do Guilherme (sem eles, pare e diga o que falta):
+- Razão social e CNPJ, ou a decisão escrita de publicar como pessoa física até o CNPJ.
+- Nome do encarregado e a caixa privacidade@ funcionando (teste: um e-mail chega).
+- Os DPAs aceitos (S0 §7), com o que cada um diz sobre retenção e transferência internacional.
+- A data da revisão jurídica. A v2 sai como rascunho para o advogado; só vale depois do OK dele.
+
+Problema (auditoria A1 a A11, B6, C7): os termos publicados (v1) não identificam o controlador, afirmam cláusulas-padrão da ANPD sem lastro (A7), não dizem a base legal por finalidade (A5), não têm prazo de guarda para tudo (A8) e não refletem o que o portão 1 mudou.
+
+1. Política e termos v2 (lib/termos/v2.ts; a v1 não se edita):
+   - Controlador e encarregado de lib/termos/controlador.ts (A1, A2).
+   - Base legal por finalidade (A5): gravar e transcrever (consentimento do autor, P88), resumo semanal, events, evals, alertas, compra (execução de contrato), obrigação fiscal.
+   - Transferência internacional (A7): só o que os DPAs sustentam, operador por operador, com o país. Inclui a cópia no Cloudflare R2 (região leste da América do Norte, T65).
+   - Prazos de guarda (A8): tabela por tipo de dado, incluindo "cópias de segurança apagadas em até 31 dias depois da exclusão" (T65) e o backup do Supabase.
+   - O que o portão 1 decidiu: o sim do autor e como desistir (P88), áudio enviado pelo filho com a confirmação do responsável (risco aceito), vozes de terceiros na conversa, mensagem de criança.
+   - TERMOS_VERSAO = 2 e privado.termos_versao() (migration): todo mundo aceita de novo na próxima entrada (P85).
+2. Retenção automática (A8), no banco, na varredura diária, com o número em lib/config.ts espelhado:
+   - events de sistema sem livro, ai_usage, qr_consultas e os contadores por rede do S5 (se já existir): proponha os prazos no design.
+   - Nada que a prova exige some: aceites, autor_consentimentos, payments (fiscal).
+3. Registro de pedidos do titular (B6): tabela só insert com tipo (acesso, correção, exclusão, revogação, portabilidade), data de chegada, prazo de 15 dias, data da resposta e quem atendeu (só ids). Lista no admin com os que vencem em 3 dias em destaque. Os pedidos que já entram pelo app (exclusão P87, revogação P88) gravam aqui também.
+4. Documentos (docs/lgpd/, sem dado pessoal, o repositório é público até o fim do hackathon):
+   - registro-de-operacoes.md (A3): finalidade, base, dados, titulares, operadores, retenção e transferência, por operação.
+   - ripd.md (A4): relatório de impacto do tratamento de alto risco (voz de idoso + IA fora do Brasil), com riscos, medidas já tomadas (citando T65 a T68) e riscos residuais.
+   - A landing (outro repositório, projeto ecoa-memorias): o que precisa mudar lá para usar a mesma política (A11); só a lista, não o código.
+5. Testes: hash da v2 fixo (versoes.test.ts); aceite da v2 pedido a quem aceitou a v1; retenção apaga o vencido e preserva o que a prova exige; registro de pedidos só insert, com prazo calculado; e2e de /termos e /privacidade na v2 e da tela de aceite.
+
+Aceite: /privacidade mostra a v2 com controlador, encarregado, base legal por finalidade, operadores com país e prazos; ao entrar, quem aceitou a v1 vê a tela de aceite uma vez; o admin vê os pedidos do titular com o prazo de cada um; registro-de-operacoes.md e ripd.md prontos para o advogado.
+```
