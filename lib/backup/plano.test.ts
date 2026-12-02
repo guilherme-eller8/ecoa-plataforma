@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  alvosDoEnsaio,
   atrasados,
   chaveDaMarca,
   emLotes,
+  estimarRestauracaoMin,
   livroDaChave,
   livrosExcluidos,
   maisNovas,
@@ -118,5 +120,31 @@ describe("atrasados", () => {
       { ...obj({ atualizadoEm: "2026-12-01T11:30:00Z" }), chave: "b" },
     ];
     expect(atrasados(p, agora, 2)).toBe(1);
+  });
+});
+
+describe("ensaio", () => {
+  it("RTO: o dobro do tempo de baixar, em minutos para cima, mínimo 1", () => {
+    expect(estimarRestauracaoMin(0)).toBe(1);
+    expect(estimarRestauracaoMin(29_000)).toBe(1);
+    expect(estimarRestauracaoMin(31_000)).toBe(2);
+    expect(estimarRestauracaoMin(10 * 60_000)).toBe(20);
+  });
+
+  it("alvos: a cópia mais nova de cada arquivo, sem a marca de exclusão", () => {
+    expect(
+      alvosDoEnsaio([
+        { chave: "qr/livros/x/q.m4a", tamanho: 1, gravadoEm: "" },
+        { chave: "qr/livros/x/q.m4a@9", tamanho: 2, gravadoEm: "" },
+        { chave: chaveDaMarca(L1), tamanho: 0, gravadoEm: "" },
+      ]),
+    ).toEqual([
+      {
+        bucket: "qr",
+        nome: "livros/x/q.m4a",
+        chave: "qr/livros/x/q.m4a@9",
+        tamanho: 2,
+      },
+    ]);
   });
 });

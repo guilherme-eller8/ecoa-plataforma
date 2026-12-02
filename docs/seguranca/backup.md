@@ -54,11 +54,16 @@ A purga nunca apaga por "o livro não está mais no banco": um banco perdido nã
 3. Disparar `backup-copiar` e ver passar.
 4. Revogar o token antigo.
 
-## Ensaio mensal (10 minutos, todo dia 1º)
+## Ensaio mensal (automático, todo dia 1º às 6h30)
 
-1. Escolha um livro com áudio e rode o ensaio (`--livro`). Zero divergente?
-2. Inngest: alguma falha de `backup-copiar` no mês?
-3. Anote abaixo.
+A função `backup-ensaio` (Inngest, produção) roda sozinha e manda o resultado por e-mail ao admin:
+
+1. baixa **todas** as cópias do R2 e confere o sha256 contra o gravado e contra o original no Storage;
+2. mede o tempo e estima o RTO (o dobro do tempo de baixar tudo);
+3. prova a trava: tenta apagar a cópia mais antiga, e o R2 tem de recusar. Se apagar, o e-mail diz "A TRAVA NÃO SEGUROU" (a cópia volta na hora seguinte, porque o original está no Storage);
+4. grava `backup_ensaio` em `events` (só números).
+
+Para rodar fora do dia 1º: Inngest → `backup-ensaio` → *Invoke*, ou o evento `backup/ensaio`. O que fazer à mão: ler o e-mail e anotar a linha abaixo. A restauração de verdade (`npm run backup -- --livro <id> --gravar`) continua manual, só quando precisar.
 
 | Data | Livro (8 primeiros) | Arquivos | Divergentes | Tempo | Quem |
 | --- | --- | --- | --- | --- | --- |

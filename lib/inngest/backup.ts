@@ -6,18 +6,20 @@ import "server-only";
 import { NonRetriableError, cron } from "inngest";
 import { diaBrasilia } from "@/lib/aderencia/calculo";
 import { diagnosticoEnvBackup } from "@/lib/backup/config";
-import { copiarLote, hashes } from "@/lib/backup/copiar";
+import { conferirCopias, copiarLote, hashes } from "@/lib/backup/copiar";
 import {
   PASTA_EXCLUIDOS,
+  alvosDoEnsaio,
   atrasados,
   chaveDaMarca,
   emLotes,
+  estimarRestauracaoMin,
   livrosExcluidos,
   planejarCopia,
   planejarPurga,
   type ObjetoOrigem,
 } from "@/lib/backup/plano";
-import type { Armazem } from "@/lib/backup/r2";
+import { ErroR2, type Armazem } from "@/lib/backup/r2";
 import {
   BACKUP_ATRASO_H,
   BACKUP_LOTE_ARQUIVOS,
@@ -255,3 +257,115 @@ export async function marcarExclusaoNoBackup(livro: string) {
     ...hashes(vazio),
   });
 }
+
+export const EVENTO_ENSAIO_BACKUP = "backup/ensaio";
+
+/**
+ * Ensaio de restauração (S1, L5), todo dia 1º às 6h30 de Brasília ou pelo evento backup/ensaio:
+ * baixa cada cópia do R2, confere o sha256 contra o gravado e contra o Storage, mede o tempo
+ * (RTO estimado) e prova a trava tentando apagar uma cópia (o R2 tem de recusar). Não grava
+ * nada no Storage. O resultado vai por e-mail ao admin e para events (só números).
+ */
+export const backupEnsaioFn = inngest.createFunction(
+  {
+    id: "backup-ensaio",
+    name: "Ensaio de restauração do backup (R2)",
+    triggers: [
+      cron("TZ=America/Sao_Paulo 30 6 1 * *"),
+      { event: EVENTO_ENSAIO_BACKUP },
+    ],
+    concurrency: [{ limit: 1 }],
+    retries: 1,
+    checkpointing: false,
+  },
+  async ({ step }) => {
+    const alvos = await step.run("listar", async () =>
+      alvosDoEnsaio(await exigirArmazem().listar()),
+    );
+    if (!alvos.length) throw new NonRetriableError("ensaio_sem_copias");
+
+    let conferidos = 0;
+    let semHash = 0;
+    let bytes = 0;
+    let ms = 0;
+    const divergentes: string[] = [];
+    for (const [i, lote] of emLotes(
+      alvos,
+      BACKUP_LOTE_MB * 1024 * 1024,
+      BACKUP_LOTE_ARQUIVOS,
+    ).entries()) {
+      const r = await step.run(`conferir-${i}`, async () => {
+        const inicio = Date.now();
+        const c = await conferirCopias(
+          { baixar: baixarDoStorage(), r2: exigirArmazem() },
+          lote,
+        );
+        return {
+          ...c,
+          bytes: lote.reduce((s, x) => s + x.tamanho, 0),
+          ms: Date.now() - inicio,
+        };
+      });
+      conferidos += r.conferidos;
+      semHash += r.semHash;
+      bytes += r.bytes;
+      ms += r.ms;
+      divergentes.push(...r.divergentes);
+    }
+
+    // A trava: tentar apagar a cópia mais antiga tem de falhar. Se apagar, a próxima hora copia
+    // de novo (o original está no Storage), mas o alerta sai na hora.
+    const trava = await step.run("provar-trava", async () => {
+      try {
+        await exigirArmazem().apagar(alvos[0].chave);
+        return { segura: false, status: 0 };
+      } catch (e) {
+        if (e instanceof ErroR2) return { segura: true, status: e.status };
+        throw e;
+      }
+    });
+
+    const rtoMin = estimarRestauracaoMin(ms);
+    const ok = divergentes.length === 0 && trava.segura;
+    await step.run("registrar", async () => {
+      await registrarEvento({
+        quem: null,
+        papel: "sistema",
+        acao: "backup_ensaio",
+        livro: null,
+        detalhes: {
+          arquivos: alvos.length,
+          conferidos,
+          divergentes: divergentes.length,
+          sem_hash: semHash,
+          mb: Math.round(bytes / 1048576),
+          rto_min: rtoMin,
+          trava: trava.segura,
+        },
+      });
+      await avisarUmaVezPorDia(
+        "backup-ensaio",
+        ok ? "ensaio do backup: tudo certo" : "ensaio do backup: FALHOU",
+        [
+          `${conferidos} de ${alvos.length} arquivo(s) conferidos pelo sha256 (${(bytes / 1048576).toFixed(1)} MB).`,
+          divergentes.length
+            ? `${divergentes.length} cópia(s) diferente(s) do original. Veja backup-ensaio no Inngest.`
+            : "Nenhuma cópia diferente do original.",
+          trava.segura
+            ? `Trava conferida: o R2 recusou apagar uma cópia (HTTP ${trava.status}).`
+            : "A TRAVA NÃO SEGUROU: uma cópia foi apagada. Confira a regra do bucket no R2.",
+          `Restaurar tudo levaria cerca de ${rtoMin} min (RTO estimado).`,
+        ],
+      );
+    });
+    if (!ok) throw new NonRetriableError("ensaio_falhou");
+    return {
+      arquivos: alvos.length,
+      conferidos,
+      semHash,
+      bytes,
+      rtoMin,
+      trava,
+    };
+  },
+);

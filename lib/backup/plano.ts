@@ -176,3 +176,19 @@ export function origemDaChaveBase(
   if (i <= 0 || i === base.length - 1) return null;
   return { bucket: base.slice(0, i), nome: base.slice(i + 1) };
 }
+
+/**
+ * RTO estimado a partir do ensaio: baixar tudo do R2 levou `msBaixar` (já com a conferência);
+ * devolver ao Storage custa ao menos o mesmo tempo. Minutos, arredondado para cima, mínimo 1.
+ */
+export function estimarRestauracaoMin(msBaixar: number): number {
+  return Math.max(1, Math.ceil((msBaixar * 2) / 60_000));
+}
+
+/** O que o ensaio confere: a cópia mais nova de cada arquivo, já com o caminho de origem. */
+export function alvosDoEnsaio(copias: ObjetoCopia[]) {
+  return [...maisNovas(copias)].flatMap(([base, c]) => {
+    const origem = origemDaChaveBase(base);
+    return origem ? [{ ...origem, chave: c.chave, tamanho: c.tamanho }] : [];
+  });
+}
