@@ -165,3 +165,4 @@ Decisão nova aprovada: entra no fim da tabela em `docs/decisoes.md` **e** ganha
 - **T66** Admin só com papel admin **e** sessão aal2 (TOTP); `nivelAdmin` no proxy, na sessão e em `exigirAdmin`; cadastro e código em `/entrar/segunda-etapa`.
 - **T67** CSP sem nonce (PPR): scripts inline liberados, todo o resto fechado (sem moldura, sem envio para fora do site e do Supabase); `nosniff`, `no-referrer`, Permissions-Policy, HSTS, COOP.
 - **T68** `autor_consentimentos` só insert (versão, hash, origem, quem segurava); RLS de conversa exige a versão atual; revogação pelo admin bloqueia o sim pela conversa; reversão trava com histórico.
+- **T69** Robô: Turnstile invisível na compra (nós conferimos) e no link por e-mail (2 widgets, um nosso e um do CAPTCHA do Supabase); limite por rede sem IP (10 compras, 20 cobranças, 20 links, 30 mensagens por hora); 6 cobranças por compra com reserva no banco; teto global 30/h com alerta diário; firewall pelo painel.
