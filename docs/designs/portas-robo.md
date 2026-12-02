@@ -1,6 +1,6 @@
 # Compra e portas públicas à prova de robô (S5)
 
-Prompt S5 de `docs/prompts.md` (auditoria de 01/12/2026, controles J2, J3 e O5). Mexe em schema e em portas sem login: EGM com 2 revisores, uma rodada (seção 11). **Revisado. Aguarda a aprovação do Guilherme (perguntas da seção 9).**
+Prompt S5 de `docs/prompts.md` (auditoria de 01/12/2026, controles J2, J3 e O5). Mexe em schema e em portas sem login: EGM com 2 revisores, uma rodada (seção 11). **Aprovado pelo Guilherme em 02/12/2026** (seção 9: sim para 1, 2 e 3; 4 fica para depois; 5 pelo painel). Decisão T69.
 
 ## 1. Problema
 
@@ -432,6 +432,8 @@ A ferramenta da Vercel nesta sessão **não tem acesso ao firewall** (404 "Seawa
    Aprova?
 4. **Alerta de cartões recusados em série** (mais de 10 recusas numa hora → e-mail ao admin, 1 por dia): entra agora ou fica para depois? Proponho depois. O teste de cartão roubado acontece na página do Asaas, que tem antifraude próprio. O alerta não bloqueia nada.
 5. **Firewall:** você reconecta o MCP da Vercel com permissão de firewall (eu aplico e confiro), ou aplica pelo painel seguindo o `firewall.md`?
+
+**Respostas (02/12/2026):** 1 sim; 2 sim; 3 sim; 4 depois; 5 pelo painel (o `firewall.md` vira passo a passo de cliques, e a construção confere cada regra com `curl` depois).
 
 ## 10. Alternativas consideradas
 
