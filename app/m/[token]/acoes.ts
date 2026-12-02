@@ -26,6 +26,8 @@ import { limparTranscricao } from "@/lib/mensagens/limpar";
 import { transcreverAudio } from "@/lib/mensagens/transcrever";
 import type { AcoesMensagem, Upload } from "@/lib/mensagens/tipos";
 import { envPipeline } from "@/lib/pipeline/env";
+import { FRASE_LIMITE_REDE } from "@/lib/seguranca/frases";
+import { contarNaPorta } from "@/lib/seguranca/limite-rede";
 import { assinarUpload, baixar, conferirArquivo } from "@/lib/storage/upload";
 import { clienteAdmin } from "@/lib/supabase/admin";
 
@@ -77,6 +79,10 @@ export async function criar(
       mensagem:
         "Este celular gravou num formato que não aceitamos. Escreva a mensagem.",
     };
+
+  // S5 (T69): limite por rede depois das validações locais (erro de digitação não gasta).
+  if (!(await contarNaPorta("mensagem")).passa)
+    return { ok: false, mensagem: FRASE_LIMITE_REDE };
 
   const admin = clienteAdmin();
   const { data, error } = await admin.rpc("servico_mensagem_criar", {

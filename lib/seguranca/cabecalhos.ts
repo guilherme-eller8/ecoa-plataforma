@@ -6,6 +6,9 @@
 // 'unsafe-inline'; o resto fica fechado, para que um script injetado não consiga mandar nada
 // para fora (connect, img, media só para a própria origem e o Supabase), nem virar moldura,
 // nem trocar a base, nem enviar formulário para outro site.
+//
+// S5 (T69): o Turnstile da Cloudflare entra só em script-src (o api.js) e frame-src (o desafio
+// roda num iframe). O resto continua fechado.
 
 export type OpcoesCabecalhos = {
   /** NEXT_PUBLIC_SUPABASE_URL (https://{ref}.supabase.co). */
@@ -37,6 +40,7 @@ const ASAAS = [
   "https://sandbox.asaas.com",
 ];
 const VERCEL_LIVE = "https://vercel.live";
+export const TURNSTILE = "https://challenges.cloudflare.com";
 
 export function politicaDeConteudo({
   supabaseUrl,
@@ -50,7 +54,13 @@ export function politicaDeConteudo({
     ["default-src", ["'self'"]],
     [
       "script-src",
-      ["'self'", "'unsafe-inline'", ...(dev ? ["'unsafe-eval'"] : []), ...live],
+      [
+        "'self'",
+        "'unsafe-inline'",
+        ...(dev ? ["'unsafe-eval'"] : []),
+        TURNSTILE,
+        ...live,
+      ],
     ],
     ["style-src", ["'self'", "'unsafe-inline'", ...live]],
     ["img-src", ["'self'", "blob:", "data:", sb.https, ...live]],
@@ -67,7 +77,7 @@ export function politicaDeConteudo({
     ],
     ["worker-src", ["'self'", "blob:"]],
     ["manifest-src", ["'self'"]],
-    ["frame-src", previa ? [VERCEL_LIVE] : ["'none'"]],
+    ["frame-src", [TURNSTILE, ...live]],
     ["object-src", ["'none'"]],
     ["base-uri", ["'none'"]],
     ["form-action", ["'self'", ...ASAAS]],

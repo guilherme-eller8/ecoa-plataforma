@@ -8,6 +8,7 @@ import { Botao } from "@/components/ui/botao";
 import { Campo } from "@/components/ui/campo";
 import { Marca } from "@/components/ui/marca";
 import { FraseAceite, RodapeTermos } from "@/components/ui/termos";
+import { Turnstile } from "@/components/ui/turnstile";
 import { emailDaCompra, sugerirDominio } from "@/lib/pagamento/estado";
 import type { AcaoFormulario } from "@/lib/resultado";
 
@@ -18,6 +19,8 @@ type Props = {
   detalhe: string; // "R$ 467 por um ano de gravações e um livro de 80 páginas."
   emailInicial?: string;
   iniciar: AcaoFormulario;
+  /** Turnstile invisível (S5); sem ela, não desenha o widget. */
+  siteKey?: string;
 };
 
 export function FaixaDeTeste() {
@@ -34,6 +37,7 @@ export function TelaComprar({
   detalhe,
   emailInicial = "",
   iniciar,
+  siteKey,
 }: Props) {
   const [email, setEmail] = useState(emailInicial);
   const [resultado, enviar, enviando] = useActionState(iniciar, null);
@@ -85,6 +89,12 @@ export function TelaComprar({
                   O acesso vai para <strong>{valido}</strong>
                 </p>
               ) : null}
+              <Turnstile
+                siteKey={siteKey}
+                acao="comprar"
+                quantos={1}
+                reiniciar={resultado}
+              />
               <Botao
                 type="submit"
                 carregando={enviando}

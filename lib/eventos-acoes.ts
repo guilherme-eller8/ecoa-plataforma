@@ -97,6 +97,9 @@ export const ACOES = [
   "autor_revogou",
   // S1: ensaio de restauração do backup (só números).
   "backup_ensaio",
+  // S5: portas à prova de robô (T69). Sistema, sem livro; nunca IP, chave de rede nem e-mail.
+  "porta_bloqueada_robo", // { porta: comprar | entrar | convite, tipo: recusado | indisponivel | supabase }
+  "porta_limite_rede", // 1 por rede, porta e hora { porta: compra | cobranca | entrar | mensagem }
 ] as const;
 
 export const PAPEIS = [

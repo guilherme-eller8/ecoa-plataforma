@@ -19,6 +19,7 @@ export type AlertaCompra =
   | "pagamento_sem_compra"
   | "acesso_falhou"
   | "teto_global"
+  | "turnstile_fechado"
   | "estorno_outro_pagamento"
   | "estorno_parcial_outro_pagamento"
   | "contestacao_outro_pagamento"
@@ -50,7 +51,9 @@ export const FRASE_DO_ALERTA: Record<AlertaCompra, string> = {
   acesso_falhou:
     "O e-mail de acesso não saiu depois de 6 tentativas. Reenvie pelo admin.",
   teto_global:
-    "Muitas cobranças criadas na última hora. Novas compras esperam.",
+    "O teto de cobranças por hora foi atingido hoje. Novas compras esperam a hora seguinte.",
+  turnstile_fechado:
+    "A verificação de robô está sem chave ou com a chave errada. A compra e o link por e-mail estão fechados.",
   estorno_outro_pagamento:
     "Estorno do pagamento duplicado (a compra continua aprovada).",
   estorno_parcial_outro_pagamento:

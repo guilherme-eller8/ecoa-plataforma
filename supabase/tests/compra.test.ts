@@ -34,6 +34,8 @@ async function tentativa(
 
 async function criarComPix(email: string, ambiente = "sandbox") {
   const id = await criar(email, ambiente);
+  // A vaga que compra_pode_cobrar reservaria (S5), sem passar pelos tetos.
+  await sql(`insert into public.compra_reservas (compra_id) values ($1)`, [id]);
   await tentativa(id, "pix", `pay_${id}`);
   return id;
 }
@@ -119,6 +121,10 @@ async function envelhecer(id: string, intervalo: string) {
   );
   await sql(
     `update public.payment_attempts set criado_em = criado_em - $2::interval where compra_id = $1`,
+    [id, intervalo],
+  );
+  await sql(
+    `update public.compra_reservas set criado_em = criado_em - $2::interval where compra_id = $1`,
     [id, intervalo],
   );
 }

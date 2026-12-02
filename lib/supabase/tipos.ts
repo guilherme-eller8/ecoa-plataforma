@@ -2274,6 +2274,19 @@ export type Database = {
         Returns: string;
       };
       compra_pode_cobrar: { Args: { p_compra: string }; Returns: undefined };
+      // S5 (T69): limite por rede e reserva de cobrança. Só a chave secreta.
+      compra_cobrancas_restantes: {
+        Args: { p_compra: string };
+        Returns: number;
+      };
+      servico_porta_contar: {
+        Args: {
+          p_porta: "compra" | "cobranca" | "entrar" | "mensagem" | "robo";
+          p_chave: string;
+        };
+        Returns: Json;
+      };
+      servico_portas_limpar: { Args: never; Returns: number };
       compra_guardar_tentativa: {
         Args: {
           p_asaas_id: string;

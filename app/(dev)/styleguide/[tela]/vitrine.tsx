@@ -176,6 +176,8 @@ import {
   type AcoesFolhear,
 } from "@/components/telas/tela-folhear";
 import type { Resultado } from "@/lib/resultado";
+import { CAMPO_TOKEN, tokenDoFormulario } from "@/lib/seguranca/campos";
+import { FRASE_SEM_TOKEN } from "@/lib/seguranca/frases";
 import { LIVROS_FALSOS, type Tela } from "@/lib/styleguide";
 import { TelaAceitar } from "@/components/telas/tela-aceitar";
 import { TelaSegundaEtapa } from "@/components/telas/tela-segunda-etapa";
@@ -193,6 +195,18 @@ const lerDeExemplo = async () => [
 
 const acaoFalsa = async (): Promise<Resultado | null> => null;
 const nada = async () => {};
+// S5: sem token, a frase do servidor; com token, segue para a compra (como o redirect real).
+const iniciarComDesafio = async (
+  _anterior: Resultado | null,
+  dados: FormData,
+): Promise<Resultado | null> => {
+  if (!tokenDoFormulario(dados, CAMPO_TOKEN))
+    return { ok: false, mensagem: FRASE_SEM_TOKEN };
+  // Só na vitrine: a ação falsa roda no navegador e imita o redirect do servidor.
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+  window.location.href = "/styleguide/compra-escolher";
+  return null;
+};
 
 // P75: uma foto em pé e bem alta, como a do 1º teste real.
 const FOTO_ALTA = {
@@ -717,7 +731,19 @@ export function Vitrine({ tela }: { tela: Tela }) {
         />
       );
     case "admin-erros":
-      return <TelaErros jobs={JOBS_FALSOS} rotas={ROTAS_COM_ERRO} />;
+      return (
+        <TelaErros
+          jobs={JOBS_FALSOS}
+          rotas={ROTAS_COM_ERRO}
+          portas={{
+            robos: [
+              { porta: "comprar", tipo: "recusado", n: 3 },
+              { porta: "entrar", tipo: "supabase", n: 1 },
+            ],
+            limites: [{ porta: "mensagem", tipo: null, n: 2 }],
+          }}
+        />
+      );
     case "admin-erros-vazio":
       return <TelaErros jobs={[]} rotas={[]} />;
     case "admin-evals":
@@ -943,6 +969,17 @@ export function Vitrine({ tela }: { tela: Tela }) {
                 : ""
           }
           iniciar={acaoFalsa}
+        />
+      );
+    case "comprar-robo":
+      return (
+        <TelaComprar
+          aberta
+          modoTeste={false}
+          detalhe={COMPRA_DETALHE}
+          emailInicial="beatriz.souza@gmail.com"
+          iniciar={iniciarComDesafio}
+          siteKey="1x00000000000000000000AA"
         />
       );
     case "compra-escolher":

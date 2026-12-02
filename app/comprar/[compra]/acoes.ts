@@ -16,6 +16,8 @@ import {
 import type { Compra } from "@/lib/pagamento/processar";
 import { ativo, lerTela } from "@/lib/pagamento/tela";
 import type { Resultado } from "@/lib/resultado";
+import { FRASE_LIMITE_REDE } from "@/lib/seguranca/frases";
+import { contarNaPorta } from "@/lib/seguranca/limite-rede";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const ERRO: Resultado = {
@@ -49,8 +51,14 @@ function nomeECpf(dados: FormData): { nome: string; cpf: string } | Resultado {
   return { nome, cpf };
 }
 
-/** Teto por e-mail e global antes de falar com o Asaas. Devolve a frase, se bateu. */
+/**
+ * Limite por rede e os tetos do banco (global, por compra e por e-mail) antes de falar com o
+ * Asaas e antes de cancelar a cobrança ativa (S5): se recusa, a que existe continua valendo. O
+ * banco reserva a vaga na mesma chamada. Devolve a frase, se bateu.
+ */
 async function podeCobrar(ctx: Contexto): Promise<Resultado | null> {
+  if (!(await contarNaPorta("cobranca")).passa)
+    return { ok: false, mensagem: FRASE_LIMITE_REDE };
   try {
     await ctx.p.deps.banco.rpc("compra_pode_cobrar", {
       p_compra: ctx.compra.id,
@@ -59,11 +67,12 @@ async function podeCobrar(ctx: Contexto): Promise<Resultado | null> {
   } catch (e) {
     const codigo = (e as Error).message;
     if (codigo === "compra_teto_global") {
-      const hora = new Date().toISOString().slice(0, 13);
+      // Disjuntor (T69): 1 alerta por dia; o resto aparece em /admin/erros.
+      const dia = new Date().toISOString().slice(0, 10);
       await ctx.p.deps.avisar({
-        referencia: hora,
+        referencia: dia,
         alerta: "teto_global",
-        chave: `teto_global:${hora}`,
+        chave: `teto_global:${dia}`,
       });
     }
     const frase = fraseDoErro({ message: codigo });
@@ -114,13 +123,12 @@ export async function gerarPix(
     refresh();
     return { ok: true, mensagem: "" };
   }
+  const teto = await podeCobrar(ctx);
+  if (teto) return teto;
   if (compra.asaas_checkout_id && ativo(compra.asaas_checkout_expira_em))
     await p.asaas
       .cancelarCheckout(compra.asaas_checkout_id)
       .catch((e) => logar("cancelar checkout", compra.id, e));
-
-  const teto = await podeCobrar(ctx);
-  if (teto) return teto;
 
   let clienteId: string;
   try {
@@ -169,6 +177,8 @@ export async function pagarComCartao(compraId: string): Promise<Resultado> {
     refresh();
     return { ok: true, mensagem: "" };
   }
+  const teto = await podeCobrar(ctx);
+  if (teto) return teto;
   if (compra.asaas_checkout_id && ativo(compra.asaas_checkout_expira_em))
     await p.asaas
       .cancelarCheckout(compra.asaas_checkout_id)
@@ -177,9 +187,6 @@ export async function pagarComCartao(compraId: string): Promise<Resultado> {
     await p.asaas
       .cancelarPix(compra.asaas_pix_id)
       .catch((e) => logar("cancelar pix", compra.id, e));
-
-  const teto = await podeCobrar(ctx);
-  if (teto) return teto;
 
   let link: string;
   try {

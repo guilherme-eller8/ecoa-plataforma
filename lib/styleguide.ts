@@ -143,6 +143,7 @@ export const TELAS = [
   "comprar-teste",
   "comprar-sugestao",
   "comprar-fechada",
+  "comprar-robo", // S5: com o widget do Turnstile (o e2e simula o script da Cloudflare)
   "compra-escolher",
   "compra-pix",
   "compra-cartao",

@@ -10,6 +10,7 @@ import { FraseAceite } from "@/components/ui/termos";
 import { Botao, classesDoBotao } from "@/components/ui/botao";
 import { Campo } from "@/components/ui/campo";
 import { Marca } from "@/components/ui/marca";
+import { Turnstile } from "@/components/ui/turnstile";
 import type { EstadoTelaConvite } from "@/lib/convite/estado";
 import type { Resposta } from "@/lib/livro/tipos";
 
@@ -19,10 +20,13 @@ export type AcoesTelaConvite = {
   definirEmail?: (
     email: string,
   ) => Promise<Resposta<{ emailMascarado: string }>>;
-  receberLink?: () => Promise<Resposta>;
+  /** O formulário leva os 2 tokens do Turnstile (S5). */
+  receberLink?: (dados: FormData) => Promise<Resposta>;
   aceitar?: () => Promise<Resposta>;
   entrarComGoogle?: () => Promise<void> | void;
   sair?: () => Promise<void>;
+  /** Turnstile invisível do *Receber link por e-mail* (S5). */
+  siteKey?: string;
 };
 
 function Moldura({ children }: { children: React.ReactNode }) {
@@ -141,6 +145,7 @@ function PeloNome({
   definirEmail,
   receberLink,
   entrarComGoogle,
+  siteKey,
 }: {
   estado: Extract<EstadoTelaConvite, { tipo: "pedir_email" | "entrar" }>;
 } & AcoesTelaConvite) {
@@ -149,7 +154,10 @@ function PeloNome({
   );
   const [corrigindo, setCorrigindo] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(
+    null,
+  );
+  const [pedidos, setPedidos] = useState(0);
   const [indoAoGoogle, setIndoAoGoogle] = useState(false);
   const [pendente, iniciar] = useTransition();
   const podeCorrigir = estado.tipo === "entrar" ? estado.podeCorrigir : true;
@@ -168,22 +176,36 @@ function PeloNome({
         >
           Entrar com Google
         </Botao>
-        {aviso ? <Aviso ok>{aviso}</Aviso> : null}
+        {aviso ? <Aviso ok={aviso.ok}>{aviso.texto}</Aviso> : null}
         <div className="flex flex-col items-start gap-1">
-          <Botao
-            variante="texto"
-            carregando={pendente}
-            onClick={() =>
+          <form
+            className="flex w-full flex-col items-start"
+            action={(dados) =>
               iniciar(async () => {
-                await receberLink?.();
+                const r = await receberLink?.(dados);
+                setPedidos((n) => n + 1);
                 setAviso(
-                  "Se o e-mail estiver certo, o link chega em instantes.",
+                  r && !r.ok
+                    ? { ok: false, texto: r.mensagem }
+                    : {
+                        ok: true,
+                        texto:
+                          "Se o e-mail estiver certo, o link chega em instantes.",
+                      },
                 );
               })
             }
           >
-            Receber link por e-mail
-          </Botao>
+            <Turnstile
+              siteKey={siteKey}
+              acao="convite"
+              quantos={2}
+              reiniciar={pedidos}
+            />
+            <Botao variante="texto" type="submit" carregando={pendente}>
+              Receber link por e-mail
+            </Botao>
+          </form>
           {podeCorrigir ? (
             <Botao
               variante="texto"

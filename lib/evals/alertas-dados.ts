@@ -10,7 +10,8 @@ import {
   FILA_PARADA_MIN,
   MAX_MINUTOS_IA_DIA,
 } from "@/lib/config";
-import { inicioDoDiaBrasilia } from "@/lib/eventos";
+import { contarErrosDaRota, inicioDoDiaBrasilia } from "@/lib/eventos";
+import { ROTA_LIMITE_REDE } from "@/lib/seguranca/campos";
 import { gravacoesOrfas } from "@/lib/pipeline/fila";
 import { clienteAdmin, type ClienteAdmin } from "@/lib/supabase/admin";
 import { lerEmBlocos } from "@/lib/supabase/paginar";
@@ -79,7 +80,7 @@ export async function fotoDosAlertas(
 ): Promise<FotoDosAlertas> {
   const db = clienteAdmin();
   const hoje = diaBrasilia(agora);
-  const [fila, uso, custos, cotas] = await Promise.all([
+  const [fila, uso, custos, cotas, limiteRede] = await Promise.all([
     filaParada(db, agora),
     db.rpc("admin_uso_por_dia", {
       p_desde: diaBrasilia(new Date(agora.getTime() - 6 * DIA_MS)),
@@ -87,6 +88,12 @@ export async function fotoDosAlertas(
     }),
     db.rpc("admin_custos_por_livro"),
     db.rpc("admin_cotas_24h", { p_fracao: ALERTA_COTA_FRACAO }),
+    // S5 (T69): falhas do limite por rede hoje (contagem no banco, sem ler linhas).
+    contarErrosDaRota(
+      ROTA_LIMITE_REDE,
+      inicioDoDiaBrasilia(agora).toISOString(),
+      db,
+    ),
   ]);
   if (uso.error || custos.error || cotas.error)
     throw new Error("Não deu para somar o uso de IA.");
@@ -103,6 +110,7 @@ export async function fotoDosAlertas(
   );
 
   return {
+    limiteRedeFalhouHoje: limiteRede,
     filaParada: fila,
     gastoHojeUSD: linhas
       .filter((l) => l.dia === hoje)

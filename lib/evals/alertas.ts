@@ -16,6 +16,7 @@ export const CONDICOES = [
   "gasto_livro",
   "perda",
   "cota",
+  "limite_rede_falhou",
 ] as const;
 export type Condicao = (typeof CONDICOES)[number];
 
@@ -28,6 +29,8 @@ export type FotoDosAlertas = {
   semana: { gastoUSD: number; perdaUSD: number };
   /** Livros em ALERTA_COTA_FRACAO ou mais do teto diário de IA (admin_cotas_24h). */
   cotas: { book_id: string; pedidos: number; minutos: number }[];
+  /** S5 (T69): erro_servidor da rota limite-rede hoje (grant errado, sem IP): a porta abriu. */
+  limiteRedeFalhouHoje: number;
 };
 
 export type Alerta = {
@@ -105,6 +108,17 @@ export function alertasDe(f: FotoDosAlertas): Alerta[] {
       linhas: [
         `Pedidos em 24 h: ${c.pedidos} de ${MAX_PROPOSTAS_DIA}.`,
         `Áudio processado em 24 h: ${Math.round(c.minutos)} de ${MAX_MINUTOS_IA_DIA} min.`,
+      ],
+    });
+
+  if (f.limiteRedeFalhouHoje > 0)
+    alertas.push({
+      condicao: "limite_rede_falhou",
+      livro: null,
+      titulo: "O limite por rede das portas públicas falhou hoje",
+      linhas: [
+        `${f.limiteRedeFalhouHoje} falha(s) ao contar (rota limite-rede em /admin/erros).`,
+        "Enquanto falha, compra, link e mensagem passam sem o teto por rede. Confira os grants de servico_porta_contar.",
       ],
     });
 

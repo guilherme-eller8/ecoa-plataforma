@@ -70,3 +70,32 @@ export function errosPorRota(
     (a, b) => b.ultimas24h - a.ultimas24h || b.ultimo.localeCompare(a.ultimo),
   );
 }
+
+// S5 (T69): portas à prova de robô. Cada evento é a 1ª recusa de uma rede numa hora (ou, para
+// indisponível e supabase, cada caso), então a contagem é de redes-hora, não de pedidos.
+export type PortaBarrada = { porta: string; tipo: string | null; n: number };
+export type PortasHoje = { robos: PortaBarrada[]; limites: PortaBarrada[] };
+
+export function portasBarradasHoje(
+  eventos: readonly EventoDeErro[],
+): PortasHoje {
+  const contar = (acao: string, comTipo: boolean) => {
+    const mapa = new Map<string, PortaBarrada>();
+    for (const e of eventos) {
+      if (e.acao !== acao) continue;
+      const porta = texto(e.detalhes, "porta") || "desconhecida";
+      const tipo = comTipo ? texto(e.detalhes, "tipo") || "recusado" : null;
+      const chave = `${porta}:${tipo ?? ""}`;
+      const atual = mapa.get(chave) ?? { porta, tipo, n: 0 };
+      atual.n++;
+      mapa.set(chave, atual);
+    }
+    return [...mapa.values()].sort(
+      (a, b) => b.n - a.n || a.porta.localeCompare(b.porta),
+    );
+  };
+  return {
+    robos: contar("porta_bloqueada_robo", true),
+    limites: contar("porta_limite_rede", false),
+  };
+}

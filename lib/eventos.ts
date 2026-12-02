@@ -135,3 +135,20 @@ export async function lerEventos(
     throw new Error("Não deu para ler os eventos.");
   });
 }
+
+/** Quantos erro_servidor de uma rota desde um instante, contados no banco (S5, alerta diário). */
+export async function contarErrosDaRota(
+  rota: string,
+  desde: string,
+  cliente?: ClienteAdmin,
+): Promise<number> {
+  const db = cliente ?? clienteAdmin();
+  const { count, error } = await db
+    .from("events")
+    .select("id", { count: "exact", head: true })
+    .eq("acao", "erro_servidor")
+    .eq("detalhes->>rota", rota)
+    .gte("criado_em", desde);
+  if (error) throw new Error("Não deu para contar os eventos.");
+  return count ?? 0;
+}

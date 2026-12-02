@@ -107,6 +107,21 @@ describe("chave de rede", () => {
     );
     expect(chaveDeRede(null, "s".repeat(64), dia)).toMatch(/^[0-9a-f]{64}$/);
   });
+
+  it("o domínio das portas (S5) gera outra chave; a do QR não muda", async () => {
+    const { createHmac } = await import("node:crypto");
+    const dia = new Date("2026-12-26T15:00:00Z");
+    const qr = chaveDeRede("200.1.2.3", "s".repeat(64), dia);
+    expect(qr).toBe(
+      createHmac("sha256", "s".repeat(64))
+        .update("qr-rede:200.1.2.3:2026-12-26")
+        .digest("hex"),
+    );
+    expect(chaveDeRede("200.1.2.3", "s".repeat(64), dia, "qr-rede")).toBe(qr);
+    const porta = chaveDeRede("200.1.2.3", "s".repeat(64), dia, "porta-rede");
+    expect(porta).toMatch(/^[0-9a-f]{64}$/);
+    expect(porta).not.toBe(qr);
+  });
 });
 
 describe("proxy do player", () => {

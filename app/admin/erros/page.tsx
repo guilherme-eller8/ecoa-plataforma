@@ -21,6 +21,6 @@ export default function PaginaErros() {
 async function Erros() {
   const usuario = await usuarioAtual();
   if (!usuario?.ehAdmin) notFound();
-  const { jobs, rotas } = await carregarErros();
-  return <TelaErros jobs={jobs} rotas={rotas} />;
+  const { jobs, rotas, portas } = await carregarErros();
+  return <TelaErros jobs={jobs} rotas={rotas} portas={portas} />;
 }

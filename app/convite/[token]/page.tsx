@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { estadoDaTelaConvite } from "@/lib/convite/estado";
+import { chaveDoSite } from "@/lib/env-turnstile";
 import { lerConvite } from "@/lib/convite/servidor";
 import { usuarioAtual } from "@/lib/sessao";
 import { sair } from "../../acoes-sessao";
@@ -46,6 +47,7 @@ async function Convite({ token }: { token: string }) {
       receberLink={valido ? receberLinkDoConvite.bind(null, token) : undefined}
       aceitar={valido ? aceitarPeloLink.bind(null, token) : undefined}
       sair={sair}
+      siteKey={chaveDoSite()}
     />
   );
 }

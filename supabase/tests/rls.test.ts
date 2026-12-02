@@ -288,6 +288,8 @@ describe("quem não é membro", () => {
         "story_photos",
         "payments",
         "payment_attempts",
+        "portas_consultas",
+        "compra_reservas",
       ]) {
         expect(await tenta(tx, `select 1 from public.${tabela}`)).toEqual(
           negado,
@@ -320,6 +322,9 @@ describe("funções do admin só com a chave secreta", () => {
     `select * from public.admin_listar_compras()`,
     `select * from public.compras_para_conferir('sandbox')`,
     `select public.servico_apagar_compras_vencidas()`,
+    `select public.servico_porta_contar('compra', repeat('a', 64))`,
+    `select public.servico_portas_limpar()`,
+    `select public.compra_cobrancas_restantes('00000000-0000-0000-0000-000000000000')`,
   ];
 
   it.each(["anon", "authenticated"] as const)(

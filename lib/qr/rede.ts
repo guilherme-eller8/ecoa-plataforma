@@ -26,13 +26,18 @@ export function redeDoIp(ip: string): string {
     .join(":")}::/64`;
 }
 
+/**
+ * O domínio separa os usos do mesmo segredo: o player e o /o usam "qr-rede"; as portas públicas
+ * (S5, T69), "porta-rede". A mesma rede vira chaves diferentes em cada uso.
+ */
 export function chaveDeRede(
   ip: string | null,
   segredo: string,
   agora = new Date(),
+  dominio: "qr-rede" | "porta-rede" = "qr-rede",
 ): string {
   const dia = agora.toISOString().slice(0, 10);
   return createHmac("sha256", segredo)
-    .update(`qr-rede:${ip ? redeDoIp(ip) : "sem-ip"}:${dia}`)
+    .update(`${dominio}:${ip ? redeDoIp(ip) : "sem-ip"}:${dia}`)
     .digest("hex");
 }
