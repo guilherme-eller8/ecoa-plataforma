@@ -95,6 +95,8 @@ export const ACOES = [
   "admin_segunda_etapa_falhou",
   // S4: o autor pediu para parar (revogação pelo admin, T68). Sem detalhes.
   "autor_revogou",
+  // S1: ensaio de restauração do backup (só números).
+  "backup_ensaio",
 ] as const;
 
 export const PAPEIS = [

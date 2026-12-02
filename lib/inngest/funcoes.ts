@@ -7,7 +7,7 @@ import { resumoDoLivroFn, resumoSemanalFn } from "./resumo";
 // passo devolve só ids e contagens (T36). Design: docs/designs/pipeline-texto-ao-vivo.md.
 import { join } from "node:path";
 import { NonRetriableError, cron } from "inngest";
-import { backupCopiarFn } from "./backup";
+import { backupCopiarFn, backupEnsaioFn } from "./backup";
 import { apagarOrfaos, excluirLivroFn } from "./excluir";
 import { z } from "zod";
 import { leitorDeDiretorio } from "@/lib/ai/carregar-prompt";
@@ -556,4 +556,5 @@ export const funcoes = [
   conferirComprasFn,
   excluirLivroFn,
   backupCopiarFn,
+  backupEnsaioFn,
 ];
