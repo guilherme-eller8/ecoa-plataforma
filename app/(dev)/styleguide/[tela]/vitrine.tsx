@@ -184,8 +184,10 @@ import { TelaSegundaEtapa } from "@/components/telas/tela-segunda-etapa";
 import { TelaBaixar } from "@/components/telas/tela-baixar";
 import { TelaDocumento } from "@/components/telas/tela-documento";
 import { TelaExclusoes } from "@/components/telas/tela-exclusoes";
+import { TelaAdminPedidos } from "@/components/telas/tela-admin-pedidos";
+import { paraTela as pedidosParaTela } from "@/lib/admin/pedidos";
 import { documentosAtuais } from "@/lib/termos";
-import { CONTROLADOR } from "@/lib/termos/controlador";
+import { EMAIL_PRIVACIDADE } from "@/lib/termos/contato";
 
 // Dois áudios "recebidos do WhatsApp" para a tela de exemplo do Compartilhar.
 const lerDeExemplo = async () => [
@@ -1309,7 +1311,13 @@ export function Vitrine({ tela }: { tela: Tela }) {
               ? { titulo: "Política de privacidade", href: "/privacidade" }
               : { titulo: "Termos de uso", href: "/termos" }
           }
-          controlador={CONTROLADOR}
+          controlador={{
+            // Fictício: os dados reais só existem nas variáveis de Production.
+            nome: "Fulano de Tal",
+            endereco: "Rua Exemplo, 100, Centro, Belo Horizonte, MG",
+            email: EMAIL_PRIVACIDADE,
+            cpf: tela === "termos" ? "000.000.000-00" : undefined,
+          }}
         />
       );
     }
@@ -1397,6 +1405,71 @@ export function Vitrine({ tela }: { tela: Tela }) {
           }}
         />
       );
+    // ── S6: pedidos do titular (T71) ──
+    case "admin-pedidos":
+    case "admin-pedidos-vazia": {
+      // Data fixa: a tela não pode depender da hora em que o styleguide abre.
+      const agora = Date.parse("2026-12-03T13:00:00Z");
+      const em = (d: number) => new Date(agora + d * 86_400_000).toISOString();
+      const { abertos, respondidos } = pedidosParaTela(
+        tela === "admin-pedidos"
+          ? [
+              {
+                id: "a1",
+                tipo: "acesso",
+                origem: "email",
+                livro_id: null,
+                chegou_em: em(-16),
+                prazo_em: em(-1),
+                desfecho: null,
+                respondido_em: null,
+              },
+              {
+                id: "a2",
+                tipo: "arrependimento",
+                origem: "email",
+                livro_id: null,
+                chegou_em: em(-3),
+                prazo_em: em(2),
+                desfecho: null,
+                respondido_em: null,
+              },
+              {
+                id: "a3",
+                tipo: "exclusao",
+                origem: "app",
+                livro_id: "0b8f3b0e-6c1a-4a4e-9a51-2f7a8e0c9d11",
+                chegou_em: em(-4),
+                prazo_em: em(11),
+                desfecho: null,
+                respondido_em: null,
+              },
+              {
+                id: "r1",
+                tipo: "revogacao",
+                origem: "email",
+                livro_id: "5d2c7e41-90ab-4c3d-8e6f-1a2b3c4d5e6f",
+                chegou_em: em(-20),
+                prazo_em: em(-5),
+                desfecho: "atendido",
+                respondido_em: em(-19),
+              },
+            ]
+          : [],
+        agora,
+      );
+      return (
+        <TelaAdminPedidos
+          abertos={abertos}
+          respondidos={respondidos}
+          todos={false}
+          acoes={{
+            registrar: async () => ({ ok: true }),
+            responder: async () => ({ ok: true }),
+          }}
+        />
+      );
+    }
     case "player-removido":
       return (
         <TelaPlayer estado={{ estado: "removido" }} tocou={async () => {}} />

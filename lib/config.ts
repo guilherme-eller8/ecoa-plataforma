@@ -28,11 +28,17 @@ export const COMPRA_ATUALIZA_S = 4; // a tela lê o estado do banco a cada
 
 // LGPD (prompt 15, P85 a P87, T62 a T64). Termos e privacidade: um texto imutável por versão
 // em lib/termos/; mudou o texto? Crie a versão seguinte e suba esta (espelhado no banco).
-export const TERMOS_VERSAO = 1;
+export const TERMOS_VERSAO = 2; // v2: S6 (P89)
 export const CARENCIA_EXCLUSAO_DIAS = 7; // do pedido até o admin poder excluir (espelhado no banco)
 export const PACOTE_PARTE_MB = 200; // cada parte do Baixar tudo tem até isto (arquivos de até MAX_AUDIO_MB)
 export const PACOTE_PARTES_POR_HORA = 10; // partes baixadas por livro por hora
 export const EXCLUSAO_VARREDURA_DE_NOVO_H = 3; // Storage apagado de novo depois disto (upload em voo)
+// S6 (T71): registros ficam para sempre; os de sistema (sem livro) perdem a pessoa depois disto.
+export const ANONIMIZAR_EVENTOS_SISTEMA_DIAS = 90; // espelhado no banco
+// Pedidos do titular (LGPD art. 19, II) e do consumidor (Decreto 7.962, art. 4º).
+export const PRAZO_TITULAR_DIAS = 15; // espelhado no banco
+export const PRAZO_CONSUMO_DIAS = 5; // arrependimento: confirmar o recebimento (espelhado no banco)
+export const ALERTA_TITULAR_DIAS = 3; // /admin/pedidos destaca o que vence em até isto (só tela)
 export const COMPRA_CONSULTA_TELA_S = 20; // freio das consultas à API pela tela e pela volta
 export const COMPRA_CONSULTA_AVISO_S = 5; // freio das consultas à API pelo aviso
 

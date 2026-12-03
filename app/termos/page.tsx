@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { TelaDocumento } from "@/components/telas/tela-documento";
 import { documentosAtuais } from "@/lib/termos";
-import { CONTROLADOR } from "@/lib/termos/controlador";
+import { controlador } from "@/lib/termos/controlador";
 
 export const metadata: Metadata = { title: "Termos de uso · Ecoa Memórias" };
 
@@ -15,7 +15,7 @@ export default function PaginaTermos() {
       data={d.data}
       secoes={d.termos}
       outro={{ titulo: "Política de privacidade", href: "/privacidade" }}
-      controlador={CONTROLADOR}
+      controlador={controlador()}
     />
   );
 }

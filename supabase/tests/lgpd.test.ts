@@ -5,6 +5,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
+import { TERMOS_VERSAO as V } from "@/lib/config";
 import { COLUNAS_DO_PACOTE } from "@/lib/pacote/colunas";
 import { ativarPlano, como, criarBanco, criarUsuario, tenta } from "./banco";
 
@@ -15,6 +16,12 @@ const up = readFileSync(
 );
 const down = readFileSync(
   path.join(RAIZ, "reversao/20261204120000_lgpd.down.sql"),
+  "utf8",
+);
+
+// A reversão desce na ordem: a do S6 antes desta.
+const downV2 = readFileSync(
+  path.join(RAIZ, "reversao/20261208120000_lgpd_v2.down.sql"),
   "utf8",
 );
 
@@ -135,21 +142,30 @@ describe("aceite (P85, T62)", () => {
     const ana = await criarUsuario(db, "ana-aceite@x.com");
     const beto = await criarUsuario(db, "beto-aceite@x.com");
     expect(
-      await membro(ana, `select public.aceitar_termos(2::smallint, 'entrada')`),
+      await membro(ana, `select public.aceitar_termos(9::smallint, 'entrada')`),
     ).toEqual({ erro: "termos_versao_antiga" });
     expect(
-      await membro(ana, `select public.aceitar_termos(1::smallint, 'compra')`),
+      await membro(
+        ana,
+        `select public.aceitar_termos(${V}::smallint, 'compra')`,
+      ),
     ).toEqual({ erro: "termos_origem_invalida" });
     expect(
       (
         await membro(
           ana,
-          `select public.aceitar_termos(1::smallint, 'entrada')`,
+          `select public.aceitar_termos(${V}::smallint, 'entrada')`,
         )
       ).erro,
     ).toBeUndefined();
-    await membro(ana, `select public.aceitar_termos(1::smallint, 'convite')`);
-    await membro(beto, `select public.aceitar_termos(1::smallint, 'convite')`);
+    await membro(
+      ana,
+      `select public.aceitar_termos(${V}::smallint, 'convite')`,
+    );
+    await membro(
+      beto,
+      `select public.aceitar_termos(${V}::smallint, 'convite')`,
+    );
     const visto = await como(db, "authenticated", { sub: ana }, (tx) =>
       tx.query<{ origem: string }>(`select origem from public.aceites`),
     );
@@ -157,7 +173,7 @@ describe("aceite (P85, T62)", () => {
     expect(
       await membro(
         ana,
-        `insert into public.aceites (user_id, versao, origem) values ($1, 1, 'entrada')`,
+        `insert into public.aceites (user_id, versao, origem) values ($1, ${V}, 'entrada')`,
         [beto],
       ),
     ).toMatchObject({ erro: expect.stringMatching(/permission denied/) });
@@ -168,7 +184,7 @@ describe("aceite (P85, T62)", () => {
 
   it("sem sessão não aceita", async () => {
     const r = await como(db, "authenticated", {}, (tx) =>
-      tenta(tx, `select public.aceitar_termos(1::smallint, 'entrada')`),
+      tenta(tx, `select public.aceitar_termos(${V}::smallint, 'entrada')`),
     );
     expect(r).toEqual({ erro: "sem_sessao" });
   });
@@ -176,14 +192,14 @@ describe("aceite (P85, T62)", () => {
   it("a compra guarda a versão; a de 3 argumentos (app antigo) continua", async () => {
     const dono = "a".repeat(64);
     const [{ id }] = await sql<{ id: string }>(
-      `select public.compra_criar('c1@x.com', $1, 'sandbox', 1::smallint) id`,
+      `select public.compra_criar('c1@x.com', $1, 'sandbox', ${V}::smallint) id`,
       [dono],
     );
     const [{ termos_versao }] = await sql<{ termos_versao: number }>(
       `select termos_versao from public.payments where id = $1`,
       [id],
     );
-    expect(termos_versao).toBe(1);
+    expect(termos_versao).toBe(V);
     const [{ id: antiga }] = await sql<{ id: string }>(
       `select public.compra_criar('c2@x.com', $1, 'sandbox') id`,
       [dono],
@@ -214,7 +230,7 @@ describe("aceite (P85, T62)", () => {
         [usuario],
       );
     };
-    expect(await aprovar("d1@x.com", 1)).toEqual([{ origem: "compra" }]);
+    expect(await aprovar("d1@x.com", V)).toEqual([{ origem: "compra" }]);
     expect(await aprovar("d2@x.com", null)).toEqual([]);
   });
 });
@@ -301,7 +317,10 @@ describe("pedido de exclusão (P87)", () => {
     ).toBeUndefined();
 
     const admin = await criarUsuario(db, "admin-pedido@x.com");
-    await sql(`select public.admin_pedir_exclusao($1, $2)`, [livro, admin]);
+    await sql(
+      `select public.admin_pedir_exclusao($1, $2, now(), 'dado_do_livro')`,
+      [livro, admin],
+    );
     expect(
       await membro(resp, `select public.cancelar_exclusao($1)`, [livro]),
     ).toEqual({ erro: "exclusao_do_titular" });
@@ -427,7 +446,7 @@ describe("exclusão (P87, T64)", () => {
   it("compra aprovada cujo livro foi excluído não cria outro livro", async () => {
     const usuario = await criarUsuario(db, "compra-excluida@x.com");
     const [{ id }] = await sql<{ id: string }>(
-      `select public.compra_criar('compra-excluida@x.com', $1, 'sandbox', 1::smallint) id`,
+      `select public.compra_criar('compra-excluida@x.com', $1, 'sandbox', ${V}::smallint) id`,
       ["e".repeat(64)],
     );
     await sql(
@@ -519,6 +538,7 @@ describe("reversão", () => {
   it("trava com dado LGPD; forçada desce e sobe", async () => {
     await expect(db.exec(down)).rejects.toThrow(/reversao_com_dados_lgpd/);
     await db.exec(`set ecoa.reversao_destrutiva = 'sim'`);
+    await db.exec(downV2); // a v2 (S6) desce antes; com pedidos, a prova fica (parcial)
     await db.exec(down);
     const [{ t }] = await sql<{ t: string | null }>(
       `select to_regclass('public.aceites')::text t`,

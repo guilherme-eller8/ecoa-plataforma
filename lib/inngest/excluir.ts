@@ -153,14 +153,21 @@ export const excluirLivroFn = inngest.createFunction(
         apagarObjetos(deps, livro, bucket),
       );
 
-    await step.run("registrar", () =>
-      registrarEvento({
+    // 6. A prova (S6, T71): o pedido do titular só fecha como atendido aqui, depois de banco,
+    // arquivos e contas. Se o job parar antes, o pedido fica aberto e vence no /admin/pedidos.
+    await step.run("registrar", async () => {
+      const { error } = await clienteAdmin().rpc(
+        "servico_titular_exclusao_concluida",
+        { p_livro: livro },
+      );
+      if (error) throw new Error("titular_exclusao_concluida");
+      await registrarEvento({
         quem: null,
         papel: "sistema",
         acao: "livro_excluido",
         livro: null,
-      }),
-    );
+      });
+    });
     return { contas: resultado };
   },
 );

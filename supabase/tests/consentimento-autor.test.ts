@@ -27,6 +27,10 @@ const down = readFileSync(
   ),
   "utf8",
 );
+const downV2 = readFileSync(
+  path.join(RAIZ, "reversao/20261208120000_lgpd_v2.down.sql"),
+  "utf8",
+);
 const { p_versao: V, p_texto_sha256: H } = provaDoConsentimento();
 const hash = (t: string) =>
   createHash("sha256").update(t, "utf8").digest("hex");
@@ -269,7 +273,7 @@ describe("revogação (B4)", () => {
   it("o admin revoga: para na hora, guarda a prova e bloqueia o sim pela conversa", async () => {
     const r = await como(db, "service_role", {}, (tx) =>
       tx.query<{ v: boolean }>(
-        `select public.admin_revogar_consentimento_autor($1, $2) v`,
+        `select public.admin_revogar_consentimento_autor($1, $2, now(), 'dado_do_livro') v`,
         [livroA, beto],
       ),
     );
@@ -295,10 +299,11 @@ describe("revogação (B4)", () => {
 
   it("membro não revoga; só o link novo do autor reabre", async () => {
     const r = await como(db, "authenticated", { sub: ana }, (tx) =>
-      tenta(tx, `select public.admin_revogar_consentimento_autor($1, $2)`, [
-        livroA,
-        ana,
-      ]),
+      tenta(
+        tx,
+        `select public.admin_revogar_consentimento_autor($1, $2, now(), 'documento')`,
+        [livroA, ana],
+      ),
     );
     expect(r.erro).toMatch(/permission denied/);
     const token = "v1_tokenNovoDepoisDaRevog0";
@@ -334,6 +339,7 @@ describe("reversão", () => {
   it("trava com histórico novo; forçada, roda", async () => {
     await expect(db.exec(down)).rejects.toThrow(/reversao_com_consentimentos/);
     await db.exec(`set ecoa.reversao_destrutiva = 'sim'`);
+    await db.exec(downV2); // a do S6 desce antes desta
     await db.exec(down);
     const r = await db.query(
       `select 1 from information_schema.tables where table_name = 'autor_consentimentos'`,

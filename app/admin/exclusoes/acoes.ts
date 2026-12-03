@@ -4,6 +4,7 @@
 // Executar só dispara a função do Inngest; o banco confere pedido e carência de novo.
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { chegadaDoDia } from "@/lib/admin/pedidos";
 import { fraseDoErro } from "@/lib/erros-banco";
 import { registrarEvento } from "@/lib/eventos";
 import { inngest } from "@/lib/inngest/cliente";
@@ -14,6 +15,24 @@ import { clienteAdmin } from "@/lib/supabase/admin";
 
 const NEGADO: Resposta = { ok: false, mensagem: "Só o admin pode fazer isso." };
 const id = z.uuid();
+const verificacao = z.enum(["dado_do_livro", "responsavel", "documento"]);
+
+/** S6 (T71): o pedido por e-mail guarda o dia em que chegou e como a pessoa foi confirmada. */
+function lerPedido(chegou: string, comoConfirmou: string) {
+  const em = chegadaDoDia(chegou);
+  if (!em)
+    return {
+      ok: false as const,
+      mensagem: "Confira o dia em que o pedido chegou.",
+    };
+  const v = verificacao.safeParse(comoConfirmou);
+  if (!v.success)
+    return {
+      ok: false as const,
+      mensagem: "Diga como você confirmou quem pediu.",
+    };
+  return { ok: true as const, em, verificacao: v.data };
+}
 
 async function admin() {
   const usuario = await usuarioAtual();
@@ -21,14 +40,22 @@ async function admin() {
 }
 
 /** Pedido que chegou por e-mail ao encarregado (autor, família, titular). */
-export async function registrarPedido(livro: string): Promise<Resposta> {
+export async function registrarPedido(
+  livro: string,
+  chegou: string,
+  comoConfirmou: string,
+): Promise<Resposta> {
   const quem = await admin();
   if (!quem) return NEGADO;
   const l = id.safeParse(livro.trim());
   if (!l.success) return { ok: false, mensagem: "Confira o id do livro." };
+  const p = lerPedido(chegou, comoConfirmou);
+  if (!p.ok) return p;
   const { error } = await clienteAdmin().rpc("admin_pedir_exclusao", {
     p_livro: l.data,
     p_admin: quem.id,
+    p_chegou_em: p.em,
+    p_verificacao: p.verificacao,
   });
   if (error) return { ok: false, mensagem: fraseDoErro(error) };
   await registrarEvento({
@@ -47,18 +74,34 @@ export async function registrarPedido(livro: string): Promise<Resposta> {
  * o sim pela conversa), desliga o link do autor e registra o pedido de exclusão (P87).
  * Roteiro: docs/lgpd/roteiros.md §5.
  */
-export async function autorPediuParaParar(livro: string): Promise<Resposta> {
+export async function autorPediuParaParar(
+  livro: string,
+  chegou: string,
+  comoConfirmou: string,
+): Promise<Resposta> {
   const quem = await admin();
   if (!quem) return NEGADO;
   const l = id.safeParse(livro.trim());
   if (!l.success) return { ok: false, mensagem: "Confira o id do livro." };
+  const p = lerPedido(chegou, comoConfirmou);
+  if (!p.ok) return p;
   const db = clienteAdmin();
   const { data, error } = await db.rpc("admin_revogar_consentimento_autor", {
     p_livro: l.data,
     p_admin: quem.id,
+    p_chegou_em: p.em,
+    p_verificacao: p.verificacao,
   });
   if (error) return { ok: false, mensagem: fraseDoErro(error) };
-  if (!data) return { ok: false, mensagem: "Confira o id do livro." };
+  // false = livro inexistente ou já revogado (idempotente, T71): só o primeiro é erro.
+  if (!data) {
+    const { data: existe } = await db
+      .from("books")
+      .select("id")
+      .eq("id", l.data)
+      .maybeSingle();
+    if (!existe) return { ok: false, mensagem: "Confira o id do livro." };
+  }
   // O link antigo para na hora; um novo só sai quando o autor quiser voltar.
   const { error: e2 } = await db
     .from("author_access")
@@ -70,13 +113,14 @@ export async function autorPediuParaParar(livro: string): Promise<Resposta> {
       ok: false,
       mensagem: "O sim foi revogado, mas o link não. Tente de novo.",
     };
-  await registrarEvento({
-    quem: quem.id,
-    papel: "admin",
-    acao: "autor_revogou",
-    livro: l.data,
-  });
-  return registrarPedido(l.data);
+  if (data)
+    await registrarEvento({
+      quem: quem.id,
+      papel: "admin",
+      acao: "autor_revogou",
+      livro: l.data,
+    });
+  return registrarPedido(l.data, chegou, comoConfirmou);
 }
 
 export async function cancelarPedido(livro: string): Promise<Resposta> {

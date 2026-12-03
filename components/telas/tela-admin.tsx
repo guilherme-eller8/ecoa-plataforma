@@ -25,6 +25,8 @@ type Props = {
   reenviar: AcaoFormulario;
   processamento?: React.ReactNode;
   compras?: React.ReactNode;
+  /** S6 (T71): pedidos do titular abertos que vencem em até 3 dias ou já venceram. */
+  pedidosUrgentes?: number;
 };
 
 const ROTULO_ESTADO = ROTULO_PLANO;
@@ -45,10 +47,22 @@ export function TelaAdmin({
   reenviar,
   processamento,
   compras,
+  pedidosUrgentes = 0,
 }: Props) {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-10 px-5 pt-8 pb-16 md:px-10">
       <CabecalhoAdmin aba="livros" />
+
+      {pedidosUrgentes > 0 ? (
+        <Link
+          href="/admin/pedidos"
+          className="font-ui rounded-controle border-erro text-erro min-h-alvo flex items-center self-start border px-4 text-[16px] font-semibold"
+        >
+          {pedidosUrgentes === 1
+            ? "1 pedido do titular vence em até 3 dias"
+            : `${pedidosUrgentes} pedidos do titular vencem em até 3 dias`}
+        </Link>
+      ) : null}
 
       <FormularioAtivar ativar={ativar} />
 

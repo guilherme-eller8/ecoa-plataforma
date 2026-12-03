@@ -147,6 +147,7 @@ const TELAS = {
   "configuracoes-dados": "/styleguide/configuracoes-dados",
   "livro-exclusao": "/styleguide/livro-exclusao",
   "admin-exclusoes": "/styleguide/admin-exclusoes",
+  "admin-pedidos": "/styleguide/admin-pedidos",
   "player-removido": "/styleguide/player-removido",
   "segunda-etapa-cadastrar": "/styleguide/segunda-etapa-cadastrar",
   "segunda-etapa-qr": "/styleguide/segunda-etapa-qr",

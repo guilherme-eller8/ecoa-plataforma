@@ -2,8 +2,9 @@
 import { TERMOS_VERSAO } from "@/lib/config";
 import type { Documentos } from "./tipos";
 import { V1 } from "./v1";
+import { V2 } from "./v2";
 
-export const VERSOES: Record<number, Documentos> = { 1: V1 };
+export const VERSOES: Record<number, Documentos> = { 1: V1, 2: V2 };
 
 export function documentosAtuais(): Documentos {
   const d = VERSOES[TERMOS_VERSAO];
@@ -21,4 +22,4 @@ export function voltaSegura(volta: string | null | undefined): string {
   return "/";
 }
 
-export type { Documentos, Secao } from "./tipos";
+export type { Documentos, Secao, Tabela } from "./tipos";

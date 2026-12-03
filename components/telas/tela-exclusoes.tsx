@@ -7,6 +7,9 @@ import { Aviso } from "@/components/ui/aviso";
 import { Botao } from "@/components/ui/botao";
 import { Campo } from "@/components/ui/campo";
 import { EstadoVazio } from "@/components/ui/estado-vazio";
+import { Seletor } from "@/components/ui/seletor";
+import { useHoje } from "@/components/ui/usar-hoje";
+import { VERIFICACOES } from "@/lib/admin/pedidos";
 import type { Resposta } from "@/lib/livro/tipos";
 import { CabecalhoAdmin } from "./admin-cabecalho";
 
@@ -19,9 +22,18 @@ export type PedidoDaLista = {
 };
 
 export type AcoesExclusoes = {
-  registrarPedido: (livro: string) => Promise<Resposta>;
+  /** S6 (T71): `chegou` é o dia do e-mail (AAAA-MM-DD); `verificacao`, como a pessoa foi confirmada. */
+  registrarPedido: (
+    livro: string,
+    chegou: string,
+    verificacao: string,
+  ) => Promise<Resposta>;
   /** S4 (B4): revoga o sim do autor, desliga o link e registra o pedido. */
-  autorPediuParaParar: (livro: string) => Promise<Resposta>;
+  autorPediuParaParar: (
+    livro: string,
+    chegou: string,
+    verificacao: string,
+  ) => Promise<Resposta>;
   cancelarPedido: (livro: string) => Promise<Resposta>;
   excluirAgora: (livro: string, confirmacao: string) => Promise<Resposta>;
 };
@@ -138,6 +150,10 @@ function Pedido({
 
 function RegistrarPedido({ acoes }: { acoes: AcoesExclusoes }) {
   const [livro, setLivro] = useState("");
+  const hoje = useHoje();
+  const [escolhido, setChegou] = useState<string | null>(null);
+  const chegou = escolhido ?? hoje;
+  const [verificacao, setVerificacao] = useState("");
   const [autorParou, setAutorParou] = useState(false);
   const [aviso, setAviso] = useState<{ ok: boolean; frase: string } | null>(
     null,
@@ -148,22 +164,41 @@ function RegistrarPedido({ acoes }: { acoes: AcoesExclusoes }) {
       <h2 className="font-ui text-tinta text-ui-17 font-semibold">
         Registrar pedido recebido por e-mail
       </h2>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <div className="grid gap-3 sm:grid-cols-3 sm:items-end">
         <Campo
           rotulo="Id do livro"
           value={livro}
           onChange={(e) => setLivro(e.target.value)}
           autoComplete="off"
         />
+        <Campo
+          rotulo="Dia em que o e-mail chegou"
+          type="date"
+          value={chegou}
+          max={hoje || undefined}
+          onChange={(e) => setChegou(e.target.value)}
+        />
+        <Seletor
+          rotulo="Como confirmou quem pediu"
+          vazio="Escolha"
+          value={verificacao}
+          onChange={(e) => setVerificacao(e.target.value)}
+          opcoes={Object.entries(VERIFICACOES).map(([valor, rotulo]) => ({
+            valor,
+            rotulo,
+          }))}
+        />
+      </div>
+      <div className="flex">
         <Botao
           variante="secundario"
           carregando={pendente}
-          disabled={!livro.trim()}
+          disabled={!livro.trim() || !chegou || !verificacao}
           onClick={() =>
             iniciar(async () => {
               const r = autorParou
-                ? await acoes.autorPediuParaParar(livro)
-                : await acoes.registrarPedido(livro);
+                ? await acoes.autorPediuParaParar(livro, chegou, verificacao)
+                : await acoes.registrarPedido(livro, chegou, verificacao);
               setAviso(
                 r.ok
                   ? {
@@ -176,6 +211,7 @@ function RegistrarPedido({ acoes }: { acoes: AcoesExclusoes }) {
               );
               if (r.ok) {
                 setLivro("");
+                setVerificacao("");
                 setAutorParou(false);
               }
             })

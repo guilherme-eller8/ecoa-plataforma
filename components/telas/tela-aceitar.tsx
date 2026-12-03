@@ -6,6 +6,7 @@ import { Aviso } from "@/components/ui/aviso";
 import { Botao } from "@/components/ui/botao";
 import { Marca } from "@/components/ui/marca";
 import { FraseAceite } from "@/components/ui/termos";
+import { EMAIL_PRIVACIDADE } from "@/lib/termos/contato";
 import type { Resposta } from "@/lib/livro/tipos";
 
 export function TelaAceitar({ aceitar }: { aceitar: () => Promise<Resposta> }) {
@@ -35,6 +36,18 @@ export function TelaAceitar({ aceitar }: { aceitar: () => Promise<Resposta> }) {
           Aceitar e continuar
         </Botao>
         <FraseAceite acao="continuar" />
+        {/* S6 (P89): quem não concorda tem saída, e os direitos do titular não dependem do aceite. */}
+        <p className="text-ui-15 text-tinta-2">
+          Não concorda? Escreva para{" "}
+          <a
+            href={`mailto:${EMAIL_PRIVACIDADE}`}
+            className="text-floresta [overflow-wrap:anywhere] underline underline-offset-4"
+          >
+            {EMAIL_PRIVACIDADE}
+          </a>
+          : você recebe uma cópia de tudo ou pede a exclusão, e devolvemos o
+          valor proporcional se quiser encerrar.
+        </p>
       </div>
     </main>
   );

@@ -93,6 +93,7 @@ Decisão nova aprovada: entra no fim da tabela em `docs/decisoes.md` **e** ganha
 - **P85** `/termos` e `/privacidade` com versão; aceite por frase na compra e no convite, tela única para quem já usa; registro em `aceites`.
 - **P86** Baixar tudo: só o responsável, partes `.zip` de até 200 MB montadas na hora; PDFs pela versão publicada; 10 partes por hora.
 - **P88** Modo conversa e Gravar mais pedem o sim do próprio autor ("Passe o celular"), texto v3 igual ao do link; áudio enviado segue P41; revogar = parar e pedido de exclusão; mensagem com a declaração pela criança.
+- **P89** Política v2 (S6): controlador pessoa física com nome, CPF e endereço de variáveis de produção (fora do repo); `privacidade@`; base por finalidade; transferência pelo art. 33 VIII/IX; sem revisão jurídica, risco aceito, revisão até 31/01/2027 ou 50ª venda.
 - **P87** Exclusão por pedido: responsável pede (ou admin registra), 7 dias de carência, membros avisados, só o admin executa; QR passa a dizer "removida"; fica o pagamento.
 
 ## Técnicas
@@ -167,3 +168,4 @@ Decisão nova aprovada: entra no fim da tabela em `docs/decisoes.md` **e** ganha
 - **T68** `autor_consentimentos` só insert (versão, hash, origem, quem segurava); RLS de conversa exige a versão atual; revogação pelo admin bloqueia o sim pela conversa; reversão trava com histórico.
 - **T69** Robô: Turnstile invisível na compra (nós conferimos) e no link por e-mail (2 widgets, um nosso e um do CAPTCHA do Supabase); limite por rede sem IP (10 compras, 20 cobranças, 20 links, 30 mensagens por hora); 6 cobranças por compra com reserva no banco; teto global 30/h com alerta diário; firewall pelo painel.
 - **T70** Venda com CPF pelo Asaas (conta de pessoa física, `ASAAS_MODO=producao`), sem esperar o CNPJ; controlador = Guilherme pessoa física; S6 antes da chave de produção.
+- **T71** Registros para sempre: nada apagado por prazo; `events` sem livro perdem o `ator_id` em 90 dias; pedidos do titular em 2 tabelas só insert, sem FK, com data real de chegada e verificação; prazo 15 dias (5 arrependimento); `/admin/pedidos`.

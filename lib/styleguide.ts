@@ -172,6 +172,9 @@ export const TELAS = [
   // S4: o sim do autor no modo conversa
   "gravar-conversa-consentimento",
   "gravar-conversa-revogado",
+  // S6: pedidos do titular
+  "admin-pedidos",
+  "admin-pedidos-vazia",
 ] as const;
 export type Tela = (typeof TELAS)[number];
 

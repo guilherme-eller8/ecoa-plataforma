@@ -1,6 +1,8 @@
 # Roteiros de LGPD
 
-Para o admin (encarregado). O que o app faz sozinho está em `docs/designs/lgpd.md`; aqui fica o que é feito à mão. Prazo da lei para responder ao titular: **15 dias** (art. 19, II).
+Para o admin (encarregado). O que o app faz sozinho está em `docs/designs/lgpd.md`; aqui fica o que é feito à mão. Prazo da lei para responder ao titular: **15 dias** (art. 19, II); arrependimento da compra: confirmar o recebimento em **5 dias** (Decreto 7.962, art. 4º).
+
+**Todo pedido que chega por e-mail é registrado no dia (S6, T71),** com o dia em que o e-mail chegou: exclusão de livro e autor que pediu para parar em `/admin/exclusoes`; o resto em `/admin/pedidos` (*Registrar pedido*). Ao terminar, toque *Respondido*. A exclusão de livro fecha sozinha quando o job termina. A home do admin avisa o que vence em 3 dias.
 
 ## 1. Pedido de quem não é o responsável
 
@@ -11,7 +13,7 @@ Autor, alguém da família ou um co-facilitador escreve para `privacidade@ecoa-m
 3. **Conforme o pedido:**
    - *Cópia dos dados*: peça ao responsável que use *Baixar tudo* e repasse; se o titular não tem contato com o responsável, gere o pacote entrando como admin no livro e envie só o que é do titular (a voz e as mensagens dele).
    - *Apagar uma mensagem ou causo*: o responsável apaga de vez (P65); se ele não puder, apague pelo painel do Supabase (linha e arquivo) e anote aqui a data.
-   - *Apagar o livro inteiro* (o autor pede): `/admin/exclusoes` → *Registrar pedido*. Avise o responsável por e-mail. Só a Ecoa cancela esse pedido.
+   - *Apagar o livro inteiro* (o autor pede): `/admin/exclusoes` → *Registrar pedido*, com o dia em que o e-mail chegou e como você confirmou quem é (passo 1). Avise o responsável por e-mail. Só a Ecoa cancela esse pedido.
 4. **Responda ao titular** com o que foi feito e a data.
 
 ## 2. Apagar uma conta avulsa
@@ -20,7 +22,8 @@ Co-facilitador que saiu de todos os livros e pede para apagar a conta:
 
 1. Confirme que a conta não é responsável de nenhum livro (`/admin`).
 2. Painel do Supabase → Authentication → o usuário → *Delete user*. As versões e propostas que ele criou ficam com o autor nulo (T31, LGPD).
-3. Responda ao titular.
+3. Registre em `/admin/pedidos` como *Exclusão*, sem livro, com a verificação, e toque *Respondido*.
+4. Responda ao titular.
 
 ## 3. Incidente de segurança
 
