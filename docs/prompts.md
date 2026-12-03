@@ -400,7 +400,7 @@ Aceite: num livro novo, abro Gravar conversa no celular, vejo "Passe o celular",
 
 ## Segurança antes de vender (auditoria de 01/12/2026, portão 2)
 
-Os dois prompts abaixo saem **antes de o pagamento sair do modo de teste** (T58: produção em sandbox até o CNPJ). Ordem: S6 primeiro se o CNPJ e a data da revisão jurídica já existirem; senão, S5. Regras comuns: as mesmas do portão 1 (um prompt por sessão, Gate de fim de tarefa, SQL de subida e reversão antes de aplicar, nada de valor secreto no repositório público).
+Os dois prompts abaixo saem **antes de o pagamento sair do modo de teste** (T70: venda com CPF pelo Asaas, depois do S6). Ordem: S6 primeiro se o CNPJ e a data da revisão jurídica já existirem; senão, S5. Regras comuns: as mesmas do portão 1 (um prompt por sessão, Gate de fim de tarefa, SQL de subida e reversão antes de aplicar, nada de valor secreto no repositório público).
 
 **Lição do portão 1, vale para os dois:** o PGlite roda como superusuário e não pega erro de permissão. Antes de aplicar em produção, rode a migration num branch do Supabase ou confira cada `alter ... owner`, `grant` e `revoke` contra os papéis reais (`porta_autor`, `authenticated`, `anon`). A ordem do deploy é sempre migration primeiro, merge logo depois.
 
@@ -438,7 +438,7 @@ Aceite: no sandbox, um script que tenta 50 compras seguidas da mesma rede é bar
 Leia CLAUDE.md, docs/mapa.md (LGPD), docs/decisoes-resumo.md (P85 a P88, T62 a T68), docs/designs/lgpd.md §8 e §11, docs/lgpd/roteiros.md, docs/seguranca/s0-checklist.md §7 e §8, docs/seguranca/backup.md (seção LGPD) e lib/termos/ inteiro. Use o EGM (termos versionados, aceite e schema de retenção).
 
 Pré-requisitos do Guilherme (sem eles, pare e diga o que falta):
-- Razão social e CNPJ, ou a decisão escrita de publicar como pessoa física até o CNPJ.
+- Razão social e CNPJ, ou a decisão escrita de publicar como pessoa física até o CNPJ. **Decidido em T70: pessoa física (CPF).** O design decide o que a página mostra do controlador (nome, CPF, endereço), à luz da LGPD e do Decreto 7.962/2013 (comércio eletrônico).
 - Nome do encarregado e a caixa privacidade@ funcionando (teste: um e-mail chega).
 - Os DPAs aceitos (S0 §7), com o que cada um diz sobre retenção e transferência internacional.
 - A data da revisão jurídica. A v2 sai como rascunho para o advogado; só vale depois do OK dele.
