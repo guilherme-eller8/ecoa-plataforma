@@ -2,7 +2,7 @@
 
 Este é o design do prompt S6 de `docs/prompts.md`. Ele responde à auditoria de 01/12/2026, controles A1 a A11, B6 e C7. Mexe em termos versionados, em aceite e no schema de retenção, por isso passou pelo EGM: 2 revisores, uma rodada (seção 14).
 
-**Estado: rascunho para aprovação do Guilherme, revisado em 03/12/2026.** As decisões propostas são P89 e T71 (seção 13).
+**Estado: aprovado pelo Guilherme em 03/12/2026** (seção 12: sim para 1, 2, 3 e 5; no item 4, os registros ficam para sempre, sem identificar pessoa depois de 90 dias). Decisões P89, T71 e o prompt S7 (seção 13).
 
 Este documento não traz nenhum dado pessoal do controlador, porque o repositório é público. Nome completo, CPF e endereço entram só como variáveis da Vercel de produção (seção 5).
 
@@ -14,7 +14,7 @@ Este documento não traz nenhum dado pessoal do controlador, porque o repositór
   - A LGPD (art. 41) exige que a identidade e o contato do encarregado sejam públicos.
 - **A5: falta a base legal.** A v1 lista as finalidades, mas não diz a base legal de cada uma.
 - **A7: promessas sem lastro.** A v1 afirma "cláusulas-padrão da ANPD" e "não usados para treinar modelos", mas nenhum contrato foi conferido.
-- **A8: dados sem prazo.** A v1 não tem prazo de guarda para tudo. `events` sem livro e `ai_usage` crescem para sempre.
+- **A8: dados sem prazo.** A v1 não tem prazo de guarda para tudo, e nada diz por quanto tempo ficam `events` e `ai_usage`.
 - **B6: pedido sem registro.** O pedido do titular que chega por e-mail não fica registrado em lugar nenhum. Não há como provar que foi respondido no prazo.
 - **A3 e A4: faltam os documentos obrigatórios.** Não existe registro das operações nem relatório de impacto (RIPD). E o tratamento é de alto risco:
   - voz de idoso;
@@ -51,7 +51,7 @@ Este documento não traz nenhum dado pessoal do controlador, porque o repositór
 6. **Eventos de um livro não podem sumir com o livro vivo** (revisor de código).
    - `lib/aderencia/dados.ts:83,147` e `lib/evals/dados.ts:158-171` leem o histórico inteiro do livro: funil, linha do tempo e coorte.
    - Por isso, **`events` com livro ficam enquanto o livro existir** e saem na exclusão, como já acontece.
-   - A retenção automática cobre só `events` sem livro e `ai_usage`, que é somado em janelas de 24 h ou `p_desde`.
+   - Decisão do Guilherme (03/12): os registros ficam para sempre. `ai_usage` só tem ids e números e sai com o livro. Em `events` sem livro, o único dado que identifica alguém é `ator_id`: ele vira nulo depois de 90 dias (minimização, art. 6º, III) e o resto do registro fica.
 7. **`events` e `ai_usage` não têm guarda de imutabilidade** (conferido: nenhum gatilho em `events`). `ai_usage` é filha de `stories` e `recordings`: o `on delete restrict` vai dela para eles. Apagar linhas dela é seguro.
 8. **Hoje a prova da exclusão some junto com o livro.**
    - A execução apaga os `events` do livro, e o pedido vive em colunas de `books`, que também some.
@@ -70,7 +70,7 @@ Este documento não traz nenhum dado pessoal do controlador, porque o repositór
    - o que o portão 1 decidiu.
 
    A versão sobe nos dois lados (`TERMOS_VERSAO = 2` e `privado.termos_versao()` = 2), então todo mundo aceita de novo na próxima entrada (P85), pela tela `/aceitar` que já existe. Essa tela ganha uma linha para quem não concorda (seção 6.6).
-2. **Retenção automática**, uma vez por dia: `events` sem livro em 90 dias e `ai_usage` em 395 dias (13 meses).
+2. **Registros para sempre, sem pessoa:** uma vez por dia, `events` sem livro com mais de 90 dias perdem o `ator_id`. Nada é apagado.
 3. **Registro de pedidos do titular e do consumidor**:
    - 2 tabelas só insert, com prazo por tipo;
    - ligado às portas que já existem (exclusão P87, revogação P88) e ao fim do job de exclusão;
@@ -187,8 +187,8 @@ A tabela traz, para cada operador, o que ele recebe, o país e a base da transfe
 | Aceite dos termos e sim do autor | Enquanto a conta ou o livro existir, porque é a prova |
 | Pagamento | 5 anos depois do pagamento (fiscal), mesmo com o livro excluído |
 | Compra não paga | 90 dias (`DIAS_RETENCAO_COMPRA`) |
-| Custo da IA por gravação | 13 meses |
-| Registros de sistema sem livro (erros e segurança) | 90 dias |
+| Custo da IA por gravação (só ids e números) | Enquanto o livro existir |
+| Registros de sistema sem livro (erros e segurança) | Para sempre; depois de 90 dias, sem nada que identifique a pessoa |
 | Contadores por rede (QR e portas) | 2 horas |
 | Pedidos do titular | Para sempre e sem dado pessoal (só tipo, datas e ids), porque são a prova de que respondemos |
 | Lista de interesse do site | 12 meses sem compra (seção 10.3) |
@@ -217,14 +217,14 @@ O portão de aceite (P85) continua. A tela `/aceitar` ganha uma linha embaixo do
 
 Os direitos do art. 18 continuam acessíveis pelo e-mail, sem depender do aceite. O texto do reembolso fica para a revisão jurídica.
 
-## 7. Retenção no banco (A8)
+## 7. Registros sem pessoa no banco (A8)
 
-- **Números em `lib/config.ts`:** `RETENCAO_EVENTOS_SISTEMA_DIAS = 90`, `RETENCAO_USO_IA_DIAS = 395` e `PRAZO_TITULAR_DIAS = 15`.
-  - Os três são espelhados em `privado.*()` e conferidos pelo `it.each` de `supabase/tests/config-banco.test.ts`.
+- **Números em `lib/config.ts`:** `ANONIMIZAR_EVENTOS_SISTEMA_DIAS = 90` e `PRAZO_TITULAR_DIAS = 15`.
+  - Os dois são espelhados em `privado.*()` e conferidos pelo `it.each` de `supabase/tests/config-banco.test.ts`.
   - `PRAZO_CONSUMO_DIAS = 5` e `ALERTA_TITULAR_DIAS = 3` também ficam em `lib/config.ts`. O 5 é espelhado. O 3 é só de tela.
-- **A função `servico_retencao()`** (só `service_role`) apaga em blocos de até 5.000 linhas por chamada e devolve só as contagens.
+- **A função `servico_retencao()`** (só `service_role`) põe `ator_id = null` em blocos de até 5.000 linhas por chamada e devolve só a contagem. Não apaga nada.
 - **Quando roda:** num passo novo, `retencao`, da varredura (`lib/inngest/funcoes.ts`), com o mesmo portão de hora dos passos diários: só quando a hora UTC é 7 e o minuto é menor que 15. O retorno da varredura ganha o campo `retencao`.
-- **O que ela não toca:** `aceites`, `autor_consentimentos`, `payments`, `payment_attempts`, `titular_*` e `events` com livro.
+- **O que ela não toca:** `ai_usage`, `aceites`, `autor_consentimentos`, `payments`, `payment_attempts`, `titular_*` e `events` com livro.
 
 ## 8. Pedidos do titular e do consumidor (B6)
 
@@ -298,33 +298,25 @@ Migration `supabase/migrations/20261208120000_lgpd_v2.sql`:
 create or replace function privado.termos_versao() returns smallint
   language sql immutable set search_path = '' as $$ select 2::smallint $$;
 
--- ── 2. Retenção (A8): events sem livro e ai_usage ────────────────────────────
-create function privado.retencao_eventos_sistema_dias() returns integer
+-- ── 2. Registros para sempre, sem pessoa (A8): events sem livro perdem o ator ──
+create function privado.anonimizar_eventos_sistema_dias() returns integer
   language sql immutable set search_path = '' as $$ select 90 $$;
-create function privado.retencao_uso_ia_dias() returns integer
-  language sql immutable set search_path = '' as $$ select 395 $$;
 
-create index events_sem_livro_data on public.events (criado_em) where book_id is null;
-create index ai_usage_data on public.ai_usage (criado_em);
+create index events_sistema_com_ator on public.events (criado_em)
+  where book_id is null and ator_id is not null;
 
--- Em blocos: a 1ª execução não apaga o atraso inteiro numa transação só.
-create function public.servico_retencao()
-returns table (eventos_sistema integer, uso_ia integer)
+-- Em blocos: a 1ª execução não pega o atraso inteiro numa transação só.
+create function public.servico_retencao() returns integer
 language plpgsql security definer set search_path = '' as $$
-declare a integer; b integer;
+declare n integer;
 begin
-  delete from public.events where id in (
+  update public.events set ator_id = null where id in (
     select id from public.events
-    where book_id is null
-      and criado_em < now() - make_interval(days => privado.retencao_eventos_sistema_dias())
+    where book_id is null and ator_id is not null
+      and criado_em < now() - make_interval(days => privado.anonimizar_eventos_sistema_dias())
     limit 5000);
-  get diagnostics a = row_count;
-  delete from public.ai_usage where id in (
-    select id from public.ai_usage
-    where criado_em < now() - make_interval(days => privado.retencao_uso_ia_dias())
-    limit 5000);
-  get diagnostics b = row_count;
-  return query select a, b;
+  get diagnostics n = row_count;
+  return n;
 end $$;
 
 -- ── 3. Pedidos do titular (B6): só insert, sobrevivem à exclusão ──────────────
@@ -547,7 +539,7 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 -- ── 4. Privilégios ───────────────────────────────────────────────────────────
-revoke all on function privado.retencao_eventos_sistema_dias(), privado.retencao_uso_ia_dias(),
+revoke all on function privado.anonimizar_eventos_sistema_dias(),
   privado.prazo_titular_dias(), privado.prazo_consumo_dias(), privado.titular_imutavel(),
   privado.titular_fechar_exclusao(uuid, text, uuid)
   from public, anon, authenticated, porta_autor;
@@ -588,7 +580,7 @@ grant execute on function public.servico_retencao(), public.servico_titular_excl
   2. Recria as 5 funções com o corpo **integral** copiado das migrations `20261204120000_lgpd.sql` (`pedir_exclusao`, `cancelar_exclusao`, `admin_pedir_exclusao(uuid, uuid)` e `admin_cancelar_exclusao`) e `20261206120000_consentimento_autor_conversa.sql` (`admin_revogar_consentimento_autor(uuid, uuid)`), com os grants originais. As funções vêm **antes** dos drops, porque plpgsql não rastreia dependência e uma função nova ficaria apontando para a tabela apagada.
   3. Faz os `drop` das funções, das tabelas e dos índices novos e devolve `privado.termos_versao()` para 1.
 - **Parcial (já há pedidos):** a prova fica. Recria só as 5 funções originais e devolve `termos_versao` para 1. As tabelas, a guarda e as funções de leitura do admin ficam.
-- **Nos dois casos:** contas criadas depois do deploy só têm o aceite da v2, então essas contas veem uma vez a tela de aceite da v1. Os aceites da v2 ficam, porque são só insert.
+- **Nos dois casos:** o `ator_id` já anulado não volta (é o objetivo). Contas criadas depois do deploy só têm o aceite da v2, então essas contas veem uma vez a tela de aceite da v1. Os aceites da v2 ficam, porque são só insert.
 
 ## 10. Documentos (`docs/lgpd/`, sem dado pessoal)
 
@@ -726,6 +718,8 @@ A landing é o projeto `ecoa-memorias`, em outro repositório. O S6 entrega só 
 
 Ok?
 
+**Resposta (03/12):** os registros ficam para sempre. Aplicado assim: nada é apagado; `events` sem livro perdem o `ator_id` depois de 90 dias; `ai_usage` fica enquanto o livro existir; o prazo do lead (12 meses) fica.
+
 **5. Áudio enviado pelo filho (fora do S6, mas a política depende disso).**
 
 - **O problema:** hoje, num livro sem o sim do autor, um áudio enviado pelo responsável vai para a IA nos EUA só com a palavra do filho. O revisor de segurança apontou, com razão, que isso não é base legal para dado sensível.
@@ -745,7 +739,7 @@ Ok?
   - quem não concorda pede cópia ou exclusão por e-mail;
   - publicada sem revisão jurídica, com o risco aceito, e revisão até 31/01/2027 ou até a 50ª venda.
 - **T71. Retenção e pedidos do titular:**
-  - **Retenção:** `servico_retencao`, em blocos, uma vez por dia na varredura. `events` sem livro saem em 90 dias e `ai_usage` em 395. `events` com livro ficam enquanto o livro existir.
+  - **Registros para sempre:** nada é apagado. `servico_retencao`, em blocos, uma vez por dia na varredura, põe `ator_id = null` nos `events` sem livro com mais de 90 dias. `events` com livro e `ai_usage` ficam enquanto o livro existir.
   - **Tabelas:** `titular_pedidos` + `titular_respostas`, só insert, sem FK para o livro, imutáveis inclusive na exclusão, e com o `service_role` só com `select, insert`. Cada pedido guarda a data real de chegada e, quando cabe, a verificação de identidade. O prazo é de 15 dias (5 para arrependimento).
   - **Quem grava:** as funções de exclusão e revogação, e o fim do job de exclusão.
   - **Tela:** `/admin/pedidos`, com destaque para o que vence em 3 dias.
@@ -793,9 +787,9 @@ Revisores: `egm:egm-design` (segurança, 12 achados) e `egm:egm-codebase-details
 - **`supabase/tests/lgpd-v2.test.ts` (PGlite):**
   - **Aceite:** quem aceitou só a v1 é recusado em `aceitar_termos` e `compra_criar` com a versão 1, e passa com a 2.
   - **Retenção:**
-    - apaga o evento sem livro de 91 dias e mantém o de 89;
-    - apaga o `ai_usage` de 396 dias e mantém o de 394;
-    - **mantém o evento de livro de 2 anos**;
+    - o evento sem livro de 91 dias perde o `ator_id` e continua lá; o de 89 fica intacto;
+    - nenhuma linha some de `events` nem de `ai_usage`;
+    - **o evento de livro de 2 anos fica intacto**;
     - não toca `aceites`, `autor_consentimentos` nem `payments`;
     - respeita o bloco de 5.000.
   - **Pedidos:**
@@ -811,7 +805,7 @@ Revisores: `egm:egm-design` (segurança, 12 achados) e `egm:egm-codebase-details
     - a verificação é obrigatória para exclusão e revogação por e-mail.
   - **Acesso:** `authenticated`, `anon` e `porta_autor` não leem nem escrevem `titular_*` e não executam as funções novas.
   - **Reversão:** a completa volta ao estado anterior e `pedir_exclusao` continua funcionando; a parcial mantém os pedidos.
-- **`config-banco.test.ts`:** os 4 números espelhados.
+- **`config-banco.test.ts`:** os 3 números espelhados.
 - **`lgpd.test.ts`:** as chamadas de `admin_pedir_exclusao` e `admin_revogar_consentimento_autor` passam para a assinatura nova.
 - **`lib/admin/pedidos.test.ts` (puro):** "vence em N dias" e o destaque.
 - **e2e:**

@@ -90,9 +90,11 @@ Aceite ou baixe o DPA de cada operador e guarde os PDFs **fora do repositório**
 
 - [ ] Encarregado: Guilherme (pessoa física até sair o CNPJ). O nome entra em `lib/termos/controlador.ts` no S6.
 - [ ] Caixa `privacidade@ecoa-memorias.com.br` que **alguém lê**: encaminhamento para o seu e-mail (Resend Inbound, Cloudflare Email Routing ou o registro.br). Teste: mande um e-mail e veja chegar.
-- [ ] Revisão jurídica dos termos e da política marcada para a data ______ (antes de sair do modo de teste do pagamento).
+- [ ] Revisão jurídica dos termos e da política v2 até **31/01/2027 ou antes da 50ª venda**, o que vier primeiro (P89: a v2 sai sem revisão, risco aceito em 03/12).
 
 ## 9. Continuidade [Q2, Q4]
+
+- [ ] **Backup do banco.** O Supabase está no plano Free, sem cópia diária do banco (o R2 da T65 copia só os arquivos). Migrar para o Pro antes do 1º cliente pagante (T39), ou exportar o banco por agendamento. Achado do S6.
 
 - [ ] Cofre de senhas (1Password ou Bitwarden) com todas as contas desta lista.
 - [ ] **Acesso de emergência** do cofre para uma pessoa de confiança, com espera de 7 dias.

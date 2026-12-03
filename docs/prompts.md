@@ -464,3 +464,22 @@ Problema (auditoria A1 a A11, B6, C7): os termos publicados (v1) não identifica
 
 Aceite: /privacidade mostra a v2 com controlador, encarregado, base legal por finalidade, operadores com país e prazos; ao entrar, quem aceitou a v1 vê a tela de aceite uma vez; o admin vê os pedidos do titular com o prazo de cada um; registro-de-operacoes.md e ripd.md prontos para o advogado.
 ```
+
+## Prompt S7. Áudio enviado só com o sim do autor [EGM]
+
+Aprovado pelo Guilherme em 03/12/2026 (pergunta 5 do S6, `docs/designs/lgpd-v2.md`). Sai depois do S6.
+
+```
+Leia CLAUDE.md, docs/mapa.md (Sim do autor, Jobs), docs/decisoes-resumo.md (P34, P41, P44, P88, P89, T68), docs/designs/consentimento-autor-conversa.md (seções 4 e 6) e docs/designs/lgpd-v2.md (seção 6.2, linha do áudio enviado). Use o EGM (mexe em RLS e no que vai para a IA).
+
+Problema (revisão do S6, segurança 1): num livro sem o sim do autor, um áudio que o responsável envia (WhatsApp, arquivo, lote) vai para a transcrição e para a IA nos EUA só com a declaração do responsável (P41). Voz de idoso é dado sensível: a base é o consentimento do próprio titular (art. 11, I e art. 33, VIII).
+
+1. Áudio enviado num livro sem o sim do autor na versão atual (`autor_consentimento_versao >= privado.consentimento_autor_versao()`): é guardado, sem transcrição nem IA (como P34), no banco e não só na tela.
+2. Na tela de Áudios e na home: "Falta o sim de {autor}" e o botão *Pedir o sim* (abre o envio do link do autor ou o "Passe o celular").
+3. Quando o sim chega (link ou conversa), os áudios guardados entram na fila sozinhos, na ordem em que chegaram, respeitando os tetos de T38.
+4. Revogado (P88): nada novo entra na fila; o que estava guardado fica guardado até a exclusão.
+5. A política (v3 só se o texto mudar): a linha do áudio enviado deixa de ser risco residual; atualizar ripd.md.
+6. Testes: RLS ou função recusa processar sem o sim; com o sim, a fila pega os guardados; revogado não processa; e2e da tela.
+
+Aceite: num livro sem o sim, subo um áudio pelo celular e vejo "Falta o sim de {autor}"; o autor diz sim pelo link e, sem eu tocar em nada, a história começa a ser escrita.
+```
