@@ -18,6 +18,7 @@ import {
   FILA_PARADA_MIN,
   MAX_ARQUIVO_MIN,
 } from "@/lib/config";
+import { contarUrgentes } from "@/lib/admin/pedidos";
 import { estadoEfetivo } from "@/lib/plano";
 import { usuarioAtual } from "@/lib/sessao";
 import { clienteAdmin } from "@/lib/supabase/admin";
@@ -63,6 +64,10 @@ async function Admin() {
     "admin_listar_compras",
   );
   if (erroCompras) throw new Error("Não deu para carregar as compras.");
+  // S6 (T71): sem a lista de pedidos, a home do admin continua (o link só some).
+  const { data: pedidosTitular } = await clienteAdmin().rpc(
+    "admin_pedidos_titular",
+  );
   const compras: LinhaCompra[] = (dadosCompras ?? []).map((c) => ({
     id: c.id,
     criadoEm: c.criado_em,
@@ -86,6 +91,7 @@ async function Admin() {
   return (
     <TelaAdmin
       livros={livros}
+      pedidosUrgentes={contarUrgentes(pedidosTitular ?? [])}
       ativar={ativarPlano}
       renovar={renovarPlano}
       reenviar={reenviarAcesso}

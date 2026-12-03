@@ -76,7 +76,7 @@ App autenticador (ou chave de acesso), nunca SMS. Marque cada uma:
 Aceite ou baixe o DPA de cada operador e guarde os PDFs **fora do repositório** (pasta privada no Drive). Peça retenção zero onde o plano permitir.
 
 - [ ] Anthropic (DPA nos Commercial Terms; pedir retenção zero, ou registrar o prazo de retenção)
-- [ ] ElevenLabs (DPA; conferir se o plano permite *zero retention*)
+- [ ] ElevenLabs (DPA; conferir se o plano permite *zero retention* e **desligar o uso do áudio para treino** na conta, se existir; a v2 não promete nada sobre isso até ser conferido)
 - [ ] AssemblyAI (só se for ligado)
 - [ ] Supabase (Dashboard → Organization → Legal Documents → DPA)
 - [ ] Vercel (DPA nos termos)
@@ -84,11 +84,11 @@ Aceite ou baixe o DPA de cada operador e guarde os PDFs **fora do repositório**
 - [ ] Inngest
 - [ ] Google (Workspace ou Cloud, pelo login com Google)
 - [ ] Cloudflare (R2, S1)
-- [ ] Anotar aqui, para cada um, se o DPA cita cláusulas-padrão de transferência internacional. A política hoje afirma isso (`lib/termos/v1.ts`); sem lastro, a v2 (S6) corrige [A7].
+- [ ] Anotar aqui, para cada um, se o DPA cita cláusulas-padrão de transferência internacional (Resolução CD/ANPD 19/2024). A v2 (S6) já não as cita: a transferência se apoia no art. 33, VIII e IX. Se um DPA as trouxer, a v3 acrescenta a frase para aquele operador [A7].
 
 ## 8. Encarregado e revisão jurídica [A2, A9]
 
-- [ ] Encarregado: Guilherme (pessoa física até sair o CNPJ). O nome entra em `lib/termos/controlador.ts` no S6.
+- [ ] Encarregado: Guilherme (pessoa física até sair o CNPJ). Nome, CPF e endereço nas variáveis `CONTROLADOR_NOME`, `CONTROLADOR_CPF` e `CONTROLADOR_ENDERECO` da Vercel, **só em Production** (S6, P89). Sem elas, o build de produção falha de propósito.
 - [ ] Caixa `privacidade@ecoa-memorias.com.br` que **alguém lê**: encaminhamento para o seu e-mail (Resend Inbound, Cloudflare Email Routing ou o registro.br). Teste: mande um e-mail e veja chegar.
 - [ ] Revisão jurídica dos termos e da política v2 até **31/01/2027 ou antes da 50ª venda**, o que vier primeiro (P89: a v2 sai sem revisão, risco aceito em 03/12).
 

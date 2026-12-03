@@ -11,7 +11,7 @@ test.describe("Termos e privacidade", () => {
     await expect(
       page.getByRole("heading", { name: "Termos de uso", level: 1 }),
     ).toBeVisible();
-    await expect(page.getByText(/Versão 1 ·/)).toBeVisible();
+    await expect(page.getByText(/Versão 2 ·/)).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Direito de arrependimento" }),
     ).toBeVisible();

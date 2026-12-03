@@ -1,5 +1,5 @@
 // Cabeçalho comum das telas do admin: marca, "Meus livros" (volta à escolha de / para quem é
-// admin e também responsável) e as abas (Livros, Aderência, Erros, Evals).
+// admin e também responsável) e as abas (Livros, Aderência, Erros, Exclusões, Pedidos, Evals).
 import Link from "next/link";
 import { Marca } from "@/components/ui/marca";
 
@@ -8,6 +8,7 @@ const ABAS = [
   { id: "aderencia", rotulo: "Aderência", href: "/admin/aderencia" },
   { id: "erros", rotulo: "Erros", href: "/admin/erros" },
   { id: "exclusoes", rotulo: "Exclusões", href: "/admin/exclusoes" },
+  { id: "pedidos", rotulo: "Pedidos", href: "/admin/pedidos" },
   { id: "evals", rotulo: "Evals", href: "/admin/evals" },
 ] as const;
 

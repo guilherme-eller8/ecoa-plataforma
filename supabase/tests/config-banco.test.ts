@@ -89,6 +89,9 @@ describe("lib/config.ts x banco", () => {
     ["dias_retencao_compra", config.DIAS_RETENCAO_COMPRA],
     ["termos_versao", config.TERMOS_VERSAO],
     ["dias_carencia_exclusao", config.CARENCIA_EXCLUSAO_DIAS],
+    ["anonimizar_eventos_sistema_dias", config.ANONIMIZAR_EVENTOS_SISTEMA_DIAS],
+    ["prazo_titular_dias", config.PRAZO_TITULAR_DIAS],
+    ["prazo_consumo_dias", config.PRAZO_CONSUMO_DIAS],
   ])("privado.%s() = %i", async (funcao, valor) => {
     const r = await db.query<{ v: number }>(`select privado.${funcao}() as v`);
     expect(Number(r.rows[0].v)).toBe(valor);

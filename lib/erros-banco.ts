@@ -109,6 +109,17 @@ export const FRASES_DOS_CODIGOS = {
   exclusao_do_titular:
     "Esta exclusão foi pedida a nós por outra pessoa. Fale com a Ecoa.",
   reversao_com_dados_lgpd: "Há dados de LGPD: a reversão precisa ser forçada.",
+  // Pedidos do titular (S6, T71)
+  pedido_imutavel: "Um pedido registrado não muda. Registre um novo.",
+  pedido_pelo_painel_exclusoes:
+    "Exclusão de livro e revogação do sim ficam em Exclusões.",
+  data_pedido_invalida: "O dia em que o pedido chegou não pode ser no futuro.",
+  verificacao_obrigatoria: "Diga como você confirmou quem pediu.",
+  desfecho_invalido: "Escolha atendido ou recusado.",
+  exclusao_fecha_sozinha:
+    "Este pedido fecha sozinho quando a exclusão termina.",
+  pedido_ja_respondido: "Este pedido já foi respondido. Atualize a tela.",
+  pedido_inexistente: "Este pedido não existe. Atualize a tela.",
 } as const;
 
 export type CodigoBanco = keyof typeof FRASES_DOS_CODIGOS;

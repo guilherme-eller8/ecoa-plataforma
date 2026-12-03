@@ -823,3 +823,14 @@ O S6 está pronto quando:
 - ao entrar, quem aceitou a v1 vê a tela de aceite uma vez;
 - o admin vê os pedidos do titular com o prazo de cada um, e uma exclusão executada aparece como atendida;
 - `registro-de-operacoes.md`, `ripd.md` e `landing.md` estão prontos para o advogado.
+
+## 17. Notas da construção (03/12/2026)
+
+Ajustes feitos ao construir, dentro do que foi aprovado:
+
+- **Erro `verificacao_obrigatoria`** nas três funções do admin (`admin_pedir_exclusao`, `admin_revogar_consentimento_autor` e `admin_registrar_pedido_titular` quando o tipo é `exclusao`), antes do insert. O `check` da tabela já exigia; o erro próprio dá uma frase na tela em vez da do `check`. Exclusão sem livro (a conta de quem ajudou, roteiro 2) entra por `/admin/pedidos` e também pede a verificação.
+- **Reversão em um arquivo só:** o `down.sql` decide sozinho entre completa e parcial (há pedido registrado = parcial). Os testes que revertem migrations antigas (`lgpd.test.ts`, `consentimento-autor.test.ts`) rodam antes a reversão do S6, na ordem certa.
+- **Operadores conferidos na web (§6.3):** Anthropic não treina com dados da API (termos comerciais, conferido); Vercel guarda registros de execução por 1 hora no plano Hobby (conferido). **Não conferidos, por isso fora do texto:** se a ElevenLabs usa o áudio para treino (só uma fonte de terceiro diz que sim, por padrão, fora do plano Enterprise) e os prazos de retenção da Anthropic e do Resend. A política diz "pelo prazo dela" com o link. A ElevenLabs entrou como pendência no S0 §7 e no RIPD.
+- **Gráfica sem nome:** o contrato não está no repositório. A política diz "gráfica parceira, no Brasil".
+- **Asaas:** o link aponta para o site (a página da política não foi encontrada para conferir o endereço).
+- **Data "hoje" nas telas do admin:** lida só no navegador (`useHoje`), porque o prerender do `cacheComponents` recusa `Date.now()` no render.

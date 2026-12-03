@@ -20,6 +20,19 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[];
 
+// Pedidos do titular (S6, T71): os valores dos check da migration 20261208120000.
+export type TipoPedidoTitular =
+  | "acesso"
+  | "correcao"
+  | "exclusao"
+  | "portabilidade"
+  | "informacao"
+  | "revogacao"
+  | "oposicao"
+  | "arrependimento";
+export type VerificacaoTitular = "dado_do_livro" | "responsavel" | "documento";
+export type DesfechoTitular = "atendido" | "cancelado" | "recusado";
+
 export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
@@ -1546,6 +1559,33 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      // S6 (T71): só a chave secreta lê; ninguém escreve fora das funções.
+      titular_pedidos: {
+        Row: {
+          id: string;
+          tipo: TipoPedidoTitular;
+          origem: "app" | "email";
+          livro_id: string | null;
+          chegou_em: string;
+          verificacao: VerificacaoTitular | null;
+          registrado_por: string | null;
+          registrado_em: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      titular_respostas: {
+        Row: {
+          pedido_id: string;
+          desfecho: DesfechoTitular;
+          respondido_em: string;
+          respondido_por: string | null;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       qr_codigos_extintos: {
         Row: { codigo: string; extinto_em: string };
         Insert: never;
@@ -1587,7 +1627,12 @@ export type Database = {
         }[];
       };
       admin_pedir_exclusao: {
-        Args: { p_admin: string; p_livro: string };
+        Args: {
+          p_admin: string;
+          p_livro: string;
+          p_chegou_em: string;
+          p_verificacao: VerificacaoTitular;
+        };
         Returns: string;
       };
       cancelar_exclusao: { Args: { p_livro: string }; Returns: undefined };
@@ -1704,8 +1749,50 @@ export type Database = {
         Returns: string;
       };
       admin_revogar_consentimento_autor: {
-        Args: { p_livro: string; p_admin: string };
+        Args: {
+          p_livro: string;
+          p_admin: string;
+          p_chegou_em: string;
+          p_verificacao: VerificacaoTitular;
+        };
         Returns: boolean;
+      };
+      // S6 (T71): registros sem pessoa e pedidos do titular
+      servico_retencao: { Args: never; Returns: number };
+      servico_titular_exclusao_concluida: {
+        Args: { p_livro: string };
+        Returns: number;
+      };
+      admin_registrar_pedido_titular: {
+        Args: {
+          p_tipo: TipoPedidoTitular;
+          p_chegou_em: string;
+          p_livro: string | null;
+          p_verificacao: VerificacaoTitular | null;
+          p_admin: string;
+        };
+        Returns: string;
+      };
+      admin_responder_pedido_titular: {
+        Args: {
+          p_pedido: string;
+          p_desfecho: "atendido" | "recusado";
+          p_admin: string;
+        };
+        Returns: undefined;
+      };
+      admin_pedidos_titular: {
+        Args: { p_todos?: boolean };
+        Returns: {
+          id: string;
+          tipo: TipoPedidoTitular;
+          origem: "app" | "email";
+          livro_id: string | null;
+          chegou_em: string;
+          prazo_em: string;
+          desfecho: DesfechoTitular | null;
+          respondido_em: string | null;
+        }[];
       };
       autor_pagina: { Args: { p_token: string }; Returns: Json };
       autor_preparar_gravacao: {

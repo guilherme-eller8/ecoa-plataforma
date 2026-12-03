@@ -535,6 +535,16 @@ export const varreduraFn = inngest.createFunction(
       return apagarOrfaos();
     });
 
+    // S6 (T71): registros ficam para sempre; os de sistema (sem livro) com mais de
+    // ANONIMIZAR_EVENTOS_SISTEMA_DIAS perdem o ator. Uma vez por dia, em blocos de 5.000.
+    const retencao = await step.run("retencao", async () => {
+      const agora = new Date();
+      if (agora.getUTCHours() !== 7 || agora.getUTCMinutes() >= 15) return 0;
+      const { data, error } = await clienteAdmin().rpc("servico_retencao");
+      if (error) throw new Error("retencao");
+      return data ?? 0;
+    });
+
     return {
       reenviadas,
       retomadas,
@@ -545,6 +555,7 @@ export const varreduraFn = inngest.createFunction(
       rascunhos,
       compras,
       orfaos,
+      retencao,
     };
   },
 );

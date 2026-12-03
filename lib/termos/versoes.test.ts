@@ -7,6 +7,7 @@ import { VERSOES, documentosAtuais, voltaSegura } from ".";
 // versão seguinte e acrescente o hash dela aqui; não troque um hash que já está na lista.
 const HASHES: Record<number, string> = {
   1: "17327b73a7992eeb04289ae98ad7d3b1782a166a154c6d1a44e3bf444e4320f9",
+  2: "755aa42812720ceb2318f7b9e8cb0cac3a336323aa008a7d04171311be6678eb",
 };
 
 const hash = (v: unknown) =>
