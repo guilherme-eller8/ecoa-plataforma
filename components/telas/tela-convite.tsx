@@ -158,6 +158,7 @@ function PeloNome({
     null,
   );
   const [pedidos, setPedidos] = useState(0);
+  const [esperando, setEsperando] = useState(false);
   const [indoAoGoogle, setIndoAoGoogle] = useState(false);
   const [pendente, iniciar] = useTransition();
   const podeCorrigir = estado.tipo === "entrar" ? estado.podeCorrigir : true;
@@ -201,8 +202,13 @@ function PeloNome({
               acao="convite"
               quantos={2}
               reiniciar={pedidos}
+              aoEsperar={setEsperando}
             />
-            <Botao variante="texto" type="submit" carregando={pendente}>
+            <Botao
+              variante="texto"
+              type="submit"
+              carregando={pendente || esperando}
+            >
               Receber link por e-mail
             </Botao>
           </form>

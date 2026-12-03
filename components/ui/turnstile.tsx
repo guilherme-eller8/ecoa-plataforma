@@ -4,6 +4,8 @@
 // um nosso e um para o CAPTCHA do Supabase, porque cada token vale uma vez). Modo "managed" com
 // aparência interaction-only: a caixa só aparece, acima do botão, se a Cloudflare desconfiar.
 // Sem siteKey (vitrine, e2e sem rede, configuração ausente), não desenha nada.
+// O desafio leva alguns segundos no celular: se a pessoa toca antes, o envio espera os tokens
+// (o botão mostra "carregando") e segue sozinho, em vez de voltar com "toque de novo".
 import { useEffect, useRef } from "react";
 import { CAMPO_TOKEN, CAMPO_TOKEN_AUTH } from "@/lib/seguranca/campos";
 
@@ -52,18 +54,79 @@ function carregarScript(): Promise<ApiTurnstile> {
   return carregando;
 }
 
+/** Quanto o envio espera o desafio antes de seguir sem token (o servidor responde a frase). */
+const ESPERA_MAXIMA_MS = 10_000;
+const INTERVALO_MS = 200;
+
 type Props = {
   siteKey?: string;
   acao: "comprar" | "entrar" | "convite";
   quantos: 1 | 2;
   /** Muda depois de cada resposta do servidor: os widgets recomeçam (token vale uma vez). */
   reiniciar?: unknown;
+  /** Avisa a tela enquanto o envio espera o desafio, para o botão mostrar "carregando". */
+  aoEsperar?: (esperando: boolean) => void;
 };
 
-export function Turnstile({ siteKey, acao, quantos, reiniciar }: Props) {
+export function Turnstile({
+  siteKey,
+  acao,
+  quantos,
+  reiniciar,
+  aoEsperar,
+}: Props) {
   const nosso = useRef<HTMLDivElement>(null);
   const auth = useRef<HTMLDivElement>(null);
   const ids = useRef<string[]>([]);
+  const semScript = useRef(false);
+  const aviso = useRef(aoEsperar);
+  useEffect(() => {
+    aviso.current = aoEsperar;
+  });
+
+  // Segura o envio até os tokens chegarem. Um ouvinte nativo no formulário roda antes do React,
+  // e o React não chama a ação de um envio com preventDefault.
+  useEffect(() => {
+    const form = nosso.current?.closest("form");
+    if (!siteKey || !form) return;
+    const campos: [HTMLDivElement | null, string][] = [
+      [nosso.current, CAMPO_TOKEN],
+    ];
+    if (quantos === 2) campos.push([auth.current, CAMPO_TOKEN_AUTH]);
+    const prontos = () =>
+      campos.every(([el, campo]) =>
+        Boolean(
+          el?.querySelector<HTMLInputElement>(`input[name="${campo}"]`)?.value,
+        ),
+      );
+    let espera: ReturnType<typeof setInterval> | null = null;
+    let liberar = false;
+    const soltar = (submitter: HTMLElement | null) => {
+      if (espera) clearInterval(espera);
+      espera = null;
+      aviso.current?.(false);
+      liberar = true;
+      if (form.isConnected) form.requestSubmit(submitter);
+      liberar = false;
+    };
+    const aoEnviar = (e: SubmitEvent) => {
+      if (liberar || semScript.current || prontos()) return;
+      e.preventDefault();
+      if (espera) return; // já esperando: o 2º toque não faz nada
+      aviso.current?.(true);
+      const submitter = e.submitter;
+      const inicio = Date.now();
+      espera = setInterval(() => {
+        if (prontos() || Date.now() - inicio > ESPERA_MAXIMA_MS)
+          soltar(submitter);
+      }, INTERVALO_MS);
+    };
+    form.addEventListener("submit", aoEnviar);
+    return () => {
+      form.removeEventListener("submit", aoEnviar);
+      if (espera) clearInterval(espera);
+    };
+  }, [siteKey, quantos]);
 
   useEffect(() => {
     if (!siteKey) return;
@@ -90,7 +153,8 @@ export function Turnstile({ siteKey, acao, quantos, reiniciar }: Props) {
         });
       })
       .catch(() => {
-        // Sem o script, o envio vai sem token e o servidor pede para tentar de novo.
+        // Sem o script, o envio não espera: vai sem token e o servidor pede para tentar de novo.
+        semScript.current = true;
       });
     return () => {
       ativo = false;
