@@ -24,6 +24,9 @@ Ordem: migration (já aplicada em 02/12) → chaves → merge → CAPTCHA do Sup
 
 ## 1. Criar as 3 regras
 
+**Aplicadas em 03/12/2026** pela API da Vercel (`PATCH /v1/security/firewall/config`, versão 6), com um token de 1 dia. Na mesma hora saiu a regra antiga `limite compra` (de 30/11: 10 POSTs por 60 s em tudo que começa com `/comprar`), que derrubaria a tela do Pix. O `curl` de um ambiente na nuvem recebe o desafio da Vercel (`x-vercel-mitigated: challenge`) em qualquer pedido: confira a seção 2 de um computador comum.
+
+
 No painel: projeto **ecoa-plataforma** → **Firewall** → **Configure** → **+ New Rule**. Para cada regra: nome, condições em **If**, ação em **Then**, **Save Rule**. No fim, **Review Changes** → **Publish** (nada vale antes de publicar).
 
 ### Regra 1. Rate limit das portas de entrada
