@@ -17,7 +17,9 @@ describe("cpfValido", () => {
   it("confere formato e dígitos", () => {
     expect(cpfValido(CPF)).toBe(true);
     expect(cpfValido("529.982.247-24")).toBe(false);
-    expect(cpfValido("52998224725")).toBe(false);
+    expect(cpfValido("52998224725")).toBe(true);
+    expect(cpfValido("52998224724")).toBe(false);
+    expect(cpfValido("529.982.24725")).toBe(false);
     expect(cpfValido("111.111.111-11")).toBe(false);
   });
 });
@@ -29,6 +31,12 @@ describe("envControlador", () => {
       cpf: CPF,
       endereco: "Rua Exemplo, 100, Centro, Cidade, UF",
     });
+  });
+
+  it("CPF só com números sai formatado", () => {
+    expect(
+      envControlador({ ...COMPLETO, CONTROLADOR_CPF: " 52998224725 " }).cpf,
+    ).toBe(CPF);
   });
 
   it("em produção, sem variável ou com CPF errado, lança erro sem o valor", () => {

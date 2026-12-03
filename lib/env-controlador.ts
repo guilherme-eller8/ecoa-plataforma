@@ -9,9 +9,9 @@ export const PREENCHIDO_EM_PRODUCAO = "(preenchido em produção)";
 
 export type Controlador = { nome: string; cpf: string; endereco: string };
 
-/** CPF no formato 000.000.000-00, com os dois dígitos verificadores conferidos. */
+/** CPF com ou sem pontuação (000.000.000-00 ou 00000000000), com os dois dígitos verificadores conferidos. */
 export function cpfValido(cpf: string): boolean {
-  if (!/^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(cpf)) return false;
+  if (!/^(\d{3}\.\d{3}\.\d{3}-\d{2}|\d{11})$/.test(cpf)) return false;
   const d = cpf.replace(/\D/g, "").split("").map(Number);
   if (d.every((n) => n === d[0])) return false;
   const digito = (ate: number) => {
@@ -28,7 +28,16 @@ const esquema = z.object({
     .trim()
     .min(5)
     .regex(/\S+\s+\S+/, "nome e sobrenome"),
-  CONTROLADOR_CPF: z.string().trim().refine(cpfValido, "CPF inválido"),
+  // Na página sai sempre como 000.000.000-00, venha com ou sem pontuação.
+  CONTROLADOR_CPF: z
+    .string()
+    .trim()
+    .refine(cpfValido, "CPF inválido")
+    .transform((c) =>
+      c
+        .replace(/\D/g, "")
+        .replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4"),
+    ),
   CONTROLADOR_ENDERECO: z.string().trim().min(15),
 });
 
