@@ -41,6 +41,7 @@ export function TelaComprar({
 }: Props) {
   const [email, setEmail] = useState(emailInicial);
   const [resultado, enviar, enviando] = useActionState(iniciar, null);
+  const [esperando, setEsperando] = useState(false);
   const valido = emailDaCompra(email);
   const sugestao = sugerirDominio(email);
 
@@ -94,10 +95,11 @@ export function TelaComprar({
                 acao="comprar"
                 quantos={1}
                 reiniciar={resultado}
+                aoEsperar={setEsperando}
               />
               <Botao
                 type="submit"
-                carregando={enviando}
+                carregando={enviando || esperando}
                 disabled={!valido}
                 className="w-full"
               >

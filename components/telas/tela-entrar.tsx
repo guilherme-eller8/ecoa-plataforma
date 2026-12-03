@@ -33,6 +33,7 @@ export function TelaEntrar({
   const [mostrarEmail, setMostrarEmail] = useState(emailAberto);
   const [indoAoGoogle, setIndoAoGoogle] = useState(false);
   const [resultado, enviar, enviando] = useActionState(pedirLink, null);
+  const [esperando, setEsperando] = useState(false);
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-6 pt-10 pb-12">
@@ -88,10 +89,11 @@ export function TelaEntrar({
               acao="entrar"
               quantos={2}
               reiniciar={resultado}
+              aoEsperar={setEsperando}
             />
             <Botao
               variante="secundario"
-              carregando={enviando}
+              carregando={enviando || esperando}
               type="submit"
               className="w-full"
             >
