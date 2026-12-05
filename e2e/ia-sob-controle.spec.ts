@@ -138,16 +138,17 @@ test.describe("IA sob controle (exemplo)", () => {
     expect(texto[1]).toBe(P2);
   });
 
-  test("acrescentar áudio: gravar mais ou subir mais um", async ({ page }) => {
+  test("complementar história: gravar mais ou subir mais um", async ({
+    page,
+  }) => {
     await page.goto("/styleguide/editor-ia");
     await expect(page.locator(".ProseMirror")).toHaveAttribute(
       "contenteditable",
       "true",
     );
-    const aba = page.getByRole("tab", { name: "Áudio" });
-    if (await aba.isVisible()) await aba.click();
-    await page.getByRole("button", { name: "Acrescentar áudio" }).click();
-    const folha = page.getByRole("dialog", { name: "Acrescentar áudio" });
+    // P93: botão logo abaixo do texto, na aba Texto (não depende da aba Áudio).
+    await page.getByRole("button", { name: "Complementar história" }).click();
+    const folha = page.getByRole("dialog", { name: "Complementar história" });
     await expect(
       folha.getByRole("link", { name: "Gravar mais sobre isso" }),
     ).toHaveAttribute("href", /\/historias\/.+\/gravar$/);

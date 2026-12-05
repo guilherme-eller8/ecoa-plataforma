@@ -371,6 +371,9 @@ describe("regras genéricas (pegam tabela ou função nova esquecida)", () => {
     );
     expect(r.rows.map((f) => f.nome)).toEqual([
       "public.autor_consentir",
+      "public.autor_corrigir_paragrafo",
+      "public.autor_historia",
+      "public.autor_historias",
       "public.autor_pagina",
       "public.autor_preparar_gravacao",
       "public.familia_enviar_causo",

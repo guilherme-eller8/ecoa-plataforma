@@ -192,7 +192,7 @@ export function FolhaRevisar({
   );
 }
 
-// ── Acrescentar áudio ────────────────────────────────────────────────────
+// ── Complementar história (acrescentar áudio, P93) ────────────────────────────────────────────────────
 
 export function FolhaAcrescentar({
   aberta,
@@ -261,11 +261,12 @@ export function FolhaAcrescentar({
     <FolhaInferior
       aberta={aberta}
       aoFechar={aoFechar}
-      titulo="Acrescentar áudio"
+      titulo="Complementar história"
     >
       <div className="flex flex-col gap-5">
         <p className="text-ui-17 text-tinta-2">
-          A IA junta ao texto o que é novo. Você confere antes de entrar.
+          Grave ou suba um áudio com mais detalhes ou uma correção. A IA junta
+          ao texto e você confere antes de entrar.
         </p>
         {progresso !== null ? (
           <div role="status" className="flex flex-col gap-2">

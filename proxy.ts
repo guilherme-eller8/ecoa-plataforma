@@ -37,12 +37,9 @@ function proxyAparelho(request: NextRequest, caminho: "/f" | "/m") {
 }
 
 // Link do autor: sem sessão nem chamada ao Supabase (quem abre não tem login). O token fica
-// fora do Referer e da indexação.
+// fora do Referer e da indexação; sem cache, porque Minhas histórias mostra o texto (P91).
 function proxyAutor(request: NextRequest) {
-  const resposta = NextResponse.next({ request });
-  resposta.headers.set("Referrer-Policy", "no-referrer");
-  resposta.headers.set("X-Robots-Tag", "noindex, nofollow");
-  return resposta;
+  return comCabecalhosPrivados(NextResponse.next({ request }));
 }
 
 // Player do QR (prompt 10): sem sessão nem Supabase. No host ouvir., só / e /{código} existem;

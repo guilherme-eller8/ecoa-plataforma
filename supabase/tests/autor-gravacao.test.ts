@@ -115,7 +115,7 @@ describe("página do autor", () => {
     expect(r.rows[0].r).toBeNull();
   });
 
-  it("mostra só as perguntas enviadas do próprio livro, com quem sugeriu", async () => {
+  it("mostra a lista Para perguntar do próprio livro; quem sugeriu só na enviada", async () => {
     await db.query(
       `insert into public.causos (book_id, nome, texto, consentimento_em, consentimento_versao)
        values ($1, 'Ana', 'Guarapari', now(), 1)`,
@@ -128,22 +128,33 @@ describe("página do autor", () => {
       )
     ).rows[0].id;
     const enviada = await pergunta(livroA, "enviada", causo);
-    await pergunta(livroA, "para_enviar");
+    const pendente = await pergunta(livroA, "para_enviar", causo);
+    await pergunta(livroA, "respondida");
     await pergunta(livroB, "enviada");
     const r = await como(db, "anon", {}, (tx) =>
       tx.query<{
         r: {
           nome: string;
           consentiu: boolean;
-          perguntas: { id: string; sugestao_nome: string }[];
+          perguntas: {
+            id: string;
+            enviada: boolean;
+            sugestao_nome: string | null;
+            sugestao_audio: string | null;
+          }[];
         };
       }>(`select public.autor_pagina($1) as r`, [tokenA]),
     );
     const p = r.rows[0].r;
     expect(p.nome).toBe("Jair");
     expect(p.consentiu).toBe(false);
-    expect(p.perguntas.map((x) => x.id)).toEqual([enviada]);
+    // P90: a lista Para perguntar inteira, enviadas primeiro; respondida e outro livro não.
+    expect(p.perguntas.map((x) => x.id)).toEqual([enviada, pendente]);
+    expect(p.perguntas.map((x) => x.enviada)).toEqual([true, false]);
     expect(p.perguntas[0].sugestao_nome).toBe("Ana");
+    // Quem sugeriu só aparece na enviada: a família decide quando o autor ouve.
+    expect(p.perguntas[1].sugestao_nome).toBeNull();
+    expect(p.perguntas[1].sugestao_audio).toBeNull();
   });
 
   it("o membro não escreve as colunas copiadas do causo", async () => {
@@ -213,11 +224,11 @@ describe("preparar gravação", () => {
     );
   });
 
-  it("pergunta não enviada ou de outro livro é recusada; enviada vira 'autor'", async () => {
-    const pendente = await pergunta(livroA, "para_enviar");
+  it("pergunta respondida ou de outro livro é recusada; da lista vira 'autor'", async () => {
+    const respondida = await pergunta(livroA, "respondida");
     const deB = await pergunta(livroB, "enviada");
     const enviada = await pergunta(livroA, "enviada");
-    expect((await preparar(tokenA, { prompt: pendente })).erro).toMatch(
+    expect((await preparar(tokenA, { prompt: respondida })).erro).toMatch(
       /pergunta_invalida/,
     );
     expect((await preparar(tokenA, { prompt: deB })).erro).toMatch(
@@ -230,6 +241,9 @@ describe("preparar gravação", () => {
       [ok.id],
     );
     expect(o.rows[0].origem).toBe("autor");
+    // P90: a pergunta ainda não enviada também pode ser respondida pelo autor.
+    const pendente = await pergunta(livroA, "para_enviar");
+    expect((await preparar(tokenA, { prompt: pendente })).erro).toBeUndefined();
   });
 
   it.each([

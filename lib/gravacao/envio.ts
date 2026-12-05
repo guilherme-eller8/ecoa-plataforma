@@ -4,7 +4,14 @@
 import type { AudioPreparado } from "@/lib/livro/tipos";
 import { juntar, type Armazem, type GravacaoLocal } from "./local";
 
-export type CodigoEnvio = "expirada" | "link_invalido" | "limite" | "recebida";
+export type CodigoEnvio =
+  | "expirada"
+  | "link_invalido"
+  | "limite"
+  | "recebida"
+  // O servidor não aceita esta gravação agora (ex.: complemento do autor, P93): fica guardada,
+  // parada, e a tela mostra a frase. Tentar de novo sozinho não mudaria nada.
+  | "recusada";
 
 export type RespostaEnvio<T = undefined> =
   | ({ ok: true } & (T extends undefined ? object : { dados: T }))
@@ -36,7 +43,8 @@ export type SubirBlob = (
   impressao: string,
 ) => Promise<void>;
 
-export type FimEnvio = "enviada" | "vazia" | "parada" | "falhou" | "ausente";
+export type FimEnvio =
+  "enviada" | "vazia" | "parada" | "recusada" | "falhou" | "ausente";
 
 /**
  * Toda gravação que morreu no meio (aba fechada, bateria) vira "pronta" (P38), com a duração
@@ -93,6 +101,11 @@ export async function enviarGravacao(
       g!.estado = "parada";
       await a.salvar(g!);
       return { fim: "parada" as const, mensagem: r.mensagem };
+    }
+    if (r.codigo === "recusada") {
+      g!.estado = "parada";
+      await a.salvar(g!);
+      return { fim: "recusada" as const, mensagem: r.mensagem };
     }
     if (r.codigo === "expirada" && !jaRefez) {
       // A linha no servidor venceu: id novo, mesmo arquivo.

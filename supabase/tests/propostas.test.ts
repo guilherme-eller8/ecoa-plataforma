@@ -15,6 +15,11 @@ const down = readFileSync(
   path.join(RAIZ, "reversao/20261119120000_ia_sob_controle.down.sql"),
   "utf8",
 );
+// O complemento do autor (20261209120000) usa recordings.para_historia: sai antes.
+const downAutor = readFileSync(
+  path.join(RAIZ, "reversao/20261209120000_autor_historias.down.sql"),
+  "utf8",
+);
 
 let db: PGlite;
 let ana: string; // responsável do livro A
@@ -878,6 +883,7 @@ describe("servico_* e isolamento", () => {
   });
 
   it("reversão trava com propostas; forçada passa; sobe de novo", async () => {
+    await db.exec(downAutor);
     await expect(db.exec(down)).rejects.toThrow(/reversao_com_propostas/);
     await db.exec(`set ecoa.reversao_destrutiva = 'sim'`);
     await db.exec(down);

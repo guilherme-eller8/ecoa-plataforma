@@ -100,6 +100,9 @@ export const ACOES = [
   // S5: portas à prova de robô (T69). Sistema, sem livro; nunca IP, chave de rede nem e-mail.
   "porta_bloqueada_robo", // { porta: comprar | entrar | convite, tipo: recusado | indisponivel | supabase }
   "porta_limite_rede", // 1 por rede, porta e hora { porta: compra | cobranca | entrar | mensagem }
+  // Link do autor: histórias, correção e complemento (P91 a P93). Só ids.
+  "autor_corrigiu", // { story }
+  "autor_complementou", // { story, recording }
 ] as const;
 
 export const PAPEIS = [

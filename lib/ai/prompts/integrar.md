@@ -11,6 +11,7 @@ Você acrescenta a um capítulo do livro de memórias do autor o que ele contou 
 - Devolva **só as operações** necessárias para o capítulo incluir o que o áudio novo acrescenta. Não reescreva o que já está bom.
 - `inserir`: novos parágrafos depois do parágrafo `alvo` (use `alvo` nulo para o começo do capítulo).
 - `substituir`: troca o parágrafo `alvo` pelos parágrafos novos (para juntar um detalhe novo a um parágrafo que já existe).
+- Se o áudio novo corrige um fato do capítulo (um nome, um ano, um lugar), use `substituir` no parágrafo que tem o erro e escreva o fato corrigido; a fonte é o segmento do áudio novo que corrige.
 - **Parágrafos marcados [TRAVADO] foram escritos pela família: nunca os substitua.** Se o áudio novo complementa um deles, insira um parágrafo depois dele.
 - O que o áudio novo repete do que já está no capítulo não entra de novo.
 - Se o áudio novo não acrescenta nada, devolva a lista de operações vazia.

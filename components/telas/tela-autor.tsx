@@ -5,6 +5,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PedidoDeConsentimentoAutor } from "@/components/autor/pedido-consentimento";
+import { TopicoDePerguntas } from "@/components/autor/topico-de-perguntas";
 import { Gravar } from "@/components/gravacao/gravar";
 import { Botao, classesDoBotao } from "@/components/ui/botao";
 import { IconeMicrofone, IconePausa, IconeTocar } from "@/components/ui/icones";
@@ -17,6 +18,7 @@ import type {
 } from "@/lib/autor/tipos";
 import type { AdaptadorEnvio, SubirBlob } from "@/lib/gravacao/envio";
 import { armazemIndexedDb, type Armazem } from "@/lib/gravacao/local";
+import { topicosDaConversa } from "@/lib/perguntas/topicos";
 
 export type ModoAutor =
   { tipo: "inicio" } | { tipo: "gravar"; perguntaId: string | null };
@@ -27,6 +29,8 @@ export function adaptadorDoAutor(acoes: AcoesAutor): AdaptadorEnvio {
       acoes.preparar({
         id: g.idServidor,
         promptId: g.promptId,
+        paraHistoria:
+          g.destino.tipo === "autor" ? (g.destino.historiaId ?? null) : null,
         ext: g.ext,
         tamanho,
         duracaoS: g.segundos,
@@ -36,7 +40,7 @@ export function adaptadorDoAutor(acoes: AcoesAutor): AdaptadorEnvio {
   };
 }
 
-function Moldura({ children }: { children: React.ReactNode }) {
+export function Moldura({ children }: { children: React.ReactNode }) {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col gap-8 px-5 pt-8 pb-12">
       {children}
@@ -44,7 +48,7 @@ function Moldura({ children }: { children: React.ReactNode }) {
   );
 }
 
-const voltar =
+export const voltar =
   "text-ui-17 text-tinta-2 hover:text-tinta min-h-alvo-autor inline-flex items-center self-start";
 
 function PrimeiraAbertura({
@@ -73,30 +77,166 @@ function PrimeiraAbertura({
   );
 }
 
-/** Gravações deste link guardadas no aparelho que ainda não subiram. */
-function useGuardadas(armazem: Armazem, token: string) {
-  const [n, setN] = useState(0);
+/**
+ * Gravações deste link guardadas no aparelho que ainda não subiram: quantas e onde enviar
+ * (o complemento de uma história volta para a página dele, P93).
+ */
+function useGuardadas(armazem: Armazem, token: string, base: string) {
+  const [g, setG] = useState<{ n: number; href: string }>({
+    n: 0,
+    href: `${base}/gravar`,
+  });
   useEffect(() => {
     let vivo = true;
     void armazem
       .listar()
       .then((l) => {
         if (!vivo) return;
-        setN(
-          l.filter(
-            (g) =>
-              g.destino.tipo === "autor" &&
-              g.destino.token === token &&
-              g.estado !== "enviada",
-          ).length,
+        const minhas = l.filter(
+          (x) =>
+            x.destino.tipo === "autor" &&
+            x.destino.token === token &&
+            x.estado !== "enviada",
         );
+        const historia = minhas.find(
+          (x) => x.destino.tipo === "autor" && x.destino.historiaId,
+        )?.destino;
+        setG({
+          n: minhas.length,
+          href:
+            minhas.some(
+              (x) => x.destino.tipo === "autor" && !x.destino.historiaId,
+            ) ||
+            !historia ||
+            historia.tipo !== "autor"
+              ? `${base}/gravar`
+              : `${base}/historias/${historia.historiaId}/complementar`,
+        });
       })
       .catch(() => {});
     return () => {
       vivo = false;
     };
-  }, [armazem, token]);
-  return n;
+  }, [armazem, token, base]);
+  return g;
+}
+
+function CartaoPergunta({
+  pergunta: p,
+  base,
+}: {
+  pergunta: PerguntaDoAutor;
+  base: string;
+}) {
+  return (
+    <li>
+      <Link
+        href={`${base}/gravar/${p.id}`}
+        className="rounded-cartao bg-papel border-linha hover:bg-polen-2 flex flex-col gap-3 border p-5"
+      >
+        {p.fotoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- URL assinada do Storage
+          <img
+            src={p.fotoUrl}
+            alt=""
+            loading="lazy"
+            className="rounded-interno max-h-56 w-full object-cover"
+          />
+        ) : null}
+        <span className="font-livro text-livro-28 text-tinta leading-snug">
+          {p.texto}
+        </span>
+        {p.sugestaoNome ? (
+          <span className="text-ui-17 text-tinta-2">
+            {p.sugestaoNome} pediu
+          </span>
+        ) : null}
+        <span className="text-ui-17 text-floresta inline-flex items-center gap-2 font-medium">
+          <IconeMicrofone tamanho={20} />
+          Gravar a resposta
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+/**
+ * A lista Para perguntar inteira (P90): as enviadas no topo ("Para você agora"), o resto em
+ * tópicos por fase da vida, como Gravar conversa (P80).
+ */
+function PerguntasDoAutor({
+  perguntas,
+  base,
+}: {
+  perguntas: PerguntaDoAutor[];
+  base: string;
+}) {
+  const agora = perguntas.filter((p) => p.enviada);
+  const resto = useMemo(() => perguntas.filter((p) => !p.enviada), [perguntas]);
+  const topicos = useMemo(() => topicosDaConversa(resto), [resto]);
+  if (perguntas.length === 0)
+    return (
+      <p className="text-ui-20 text-tinta-2">Nenhuma pergunta por enquanto.</p>
+    );
+  return (
+    <>
+      {agora.length ? (
+        <section
+          aria-labelledby="para-voce-agora"
+          className="flex flex-col gap-4"
+        >
+          <h2
+            id="para-voce-agora"
+            className="text-ui-20 text-tinta font-medium"
+          >
+            Para você agora
+          </h2>
+          <ul className="flex flex-col gap-4">
+            {agora.map((p) => (
+              <CartaoPergunta key={p.id} pergunta={p} base={base} />
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {resto.length ? (
+        <section
+          aria-labelledby="perguntas-para-voce"
+          className="flex flex-col gap-4"
+        >
+          <h2
+            id="perguntas-para-voce"
+            className="text-ui-20 text-tinta font-medium"
+          >
+            {agora.length ? "Mais perguntas da família" : "Perguntas para você"}
+          </h2>
+          {topicos ? (
+            <div className="flex flex-col gap-3">
+              {topicos.map((t) => (
+                <TopicoDePerguntas
+                  key={t.categoria.id}
+                  id={t.categoria.id}
+                  nome={t.categoria.nome}
+                  quantidade={t.itens.length}
+                  abertoDeInicio={t.abertoDeInicio}
+                  tamanho="autor"
+                >
+                  {t.itens.map((p) => (
+                    <CartaoPergunta key={p.id} pergunta={p} base={base} />
+                  ))}
+                </TopicoDePerguntas>
+              ))}
+            </div>
+          ) : (
+            <ul className="flex flex-col gap-4">
+              {resto.map((p) => (
+                <CartaoPergunta key={p.id} pergunta={p} base={base} />
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : null}
+    </>
+  );
 }
 
 function Inicio({
@@ -110,7 +250,19 @@ function Inicio({
   armazem: Armazem;
   token: string;
 }) {
-  const guardadas = useGuardadas(armazem, token);
+  const guardadas = useGuardadas(armazem, token, base);
+  const minhas = pagina.historias ? (
+    <Link
+      href={`${base}/historias`}
+      className={classesDoBotao({
+        tamanho: "autor",
+        larguraTotal: true,
+        variante: "secundario",
+      })}
+    >
+      Minhas histórias ({pagina.historias})
+    </Link>
+  ) : null;
   return (
     <Moldura>
       <MarcaEcoa />
@@ -118,18 +270,21 @@ function Inicio({
         {pagina.nome ? `Olá, ${pagina.nome}` : "Olá"}
       </h1>
       {!pagina.aberto ? (
-        <p className="text-ui-20 text-tinta-2">
-          Este livro está fechado para novas gravações.
-        </p>
+        <>
+          <p className="text-ui-20 text-tinta-2">
+            Este livro está fechado para novas gravações.
+          </p>
+          {minhas}
+        </>
       ) : (
         <>
-          {guardadas ? (
+          {guardadas.n ? (
             <div className="rounded-cartao bg-papel border-linha flex flex-col gap-4 border p-5">
               <p className="text-ui-20 text-tinta">
                 Você tem uma gravação guardada que ainda não foi enviada.
               </p>
               <Link
-                href={`${base}/gravar`}
+                href={guardadas.href}
                 className={classesDoBotao({
                   tamanho: "autor",
                   larguraTotal: true,
@@ -139,60 +294,21 @@ function Inicio({
               </Link>
             </div>
           ) : null}
-          <Link
-            href={`${base}/gravar`}
-            className={classesDoBotao({
-              tamanho: "autor",
-              larguraTotal: true,
-              variante: guardadas ? "secundario" : "principal",
-            })}
-          >
-            <IconeMicrofone tamanho={24} />
-            <span>Contar uma história</span>
-          </Link>
-          <section className="flex flex-col gap-4">
-            <h2 className="text-ui-20 text-tinta font-medium">
-              Perguntas para você
-            </h2>
-            {pagina.perguntas.length === 0 ? (
-              <p className="text-ui-20 text-tinta-2">
-                Nenhuma pergunta por enquanto.
-              </p>
-            ) : (
-              <ul className="flex flex-col gap-4">
-                {pagina.perguntas.map((p) => (
-                  <li key={p.id}>
-                    <Link
-                      href={`${base}/gravar/${p.id}`}
-                      className="rounded-cartao bg-papel border-linha hover:bg-polen-2 flex flex-col gap-3 border p-5"
-                    >
-                      {p.fotoUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- URL assinada do Storage
-                        <img
-                          src={p.fotoUrl}
-                          alt=""
-                          loading="lazy"
-                          className="rounded-interno max-h-56 w-full object-cover"
-                        />
-                      ) : null}
-                      <span className="font-livro text-livro-28 text-tinta leading-snug">
-                        {p.texto}
-                      </span>
-                      {p.sugestaoNome ? (
-                        <span className="text-ui-17 text-tinta-2">
-                          {p.sugestaoNome} pediu
-                        </span>
-                      ) : null}
-                      <span className="text-ui-17 text-floresta inline-flex items-center gap-2 font-medium">
-                        <IconeMicrofone tamanho={20} />
-                        Gravar a resposta
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          <div className="flex flex-col gap-3">
+            <Link
+              href={`${base}/gravar`}
+              className={classesDoBotao({
+                tamanho: "autor",
+                larguraTotal: true,
+                variante: guardadas.n ? "secundario" : "principal",
+              })}
+            >
+              <IconeMicrofone tamanho={24} />
+              <span>Contar uma história</span>
+            </Link>
+            {minhas}
+          </div>
+          <PerguntasDoAutor perguntas={pagina.perguntas} base={base} />
         </>
       )}
     </Moldura>
@@ -323,15 +439,27 @@ export function TelaAutor({
           adaptador={adaptador}
           subir={subir ?? ((b, p, pr, i) => enviarPorTus(b, p, pr, i))}
           depois={
-            <Link
-              href={base}
-              className={classesDoBotao({
-                tamanho: "autor",
-                larguraTotal: true,
-              })}
-            >
-              Voltar ao início
-            </Link>
+            <div className="flex flex-col gap-3">
+              <Link
+                href={base}
+                className={classesDoBotao({
+                  tamanho: "autor",
+                  larguraTotal: true,
+                })}
+              >
+                Voltar ao início
+              </Link>
+              <Link
+                href={`${base}/historias`}
+                className={classesDoBotao({
+                  tamanho: "autor",
+                  larguraTotal: true,
+                  variante: "texto",
+                })}
+              >
+                Ver minhas histórias
+              </Link>
+            </div>
           }
         />
       ) : (

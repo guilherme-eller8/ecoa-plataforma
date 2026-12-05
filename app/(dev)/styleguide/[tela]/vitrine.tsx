@@ -94,9 +94,14 @@ import {
 import { TelaNovaEnquete } from "@/components/telas/tela-nova-enquete";
 import { TelaGravarConversa } from "@/components/telas/tela-gravar-conversa";
 import { TelaAutor, TelaAutorInvalido } from "@/components/telas/tela-autor";
+import { TelaAutorHistoria } from "@/components/telas/tela-autor-historia";
+import { TelaAutorHistorias } from "@/components/telas/tela-autor-historias";
 import { TelaCompartilhar } from "@/components/telas/tela-compartilhar";
 import {
   ACOES_AUTOR_FALSAS,
+  CORRIGIR_FALSO,
+  HISTORIA_AUTOR,
+  HISTORIAS_AUTOR,
   PAGINA_AUTOR,
   TOKEN_AUTOR_EXEMPLO,
 } from "@/lib/exemplos/prompt5";
@@ -891,6 +896,46 @@ export function Vitrine({ tela }: { tela: Tela }) {
       );
     case "autor-invalido":
       return <TelaAutorInvalido />;
+    // Link do autor: Minhas histórias, corrigir e complementar (P91 a P93).
+    case "autor-historias":
+    case "autor-historias-vazia":
+      return (
+        <TelaAutorHistorias
+          token={TOKEN_AUTOR_EXEMPLO}
+          historias={tela === "autor-historias" ? HISTORIAS_AUTOR : []}
+        />
+      );
+    case "autor-historia":
+    case "autor-historia-corrigir":
+    case "autor-historia-pendente":
+    case "autor-historia-ocupada":
+    case "autor-historia-escrevendo":
+    case "autor-complementar":
+      return (
+        <TelaAutorHistoria
+          token={TOKEN_AUTOR_EXEMPLO}
+          historia={{
+            ...HISTORIA_AUTOR,
+            complemento: tela === "autor-historia-pendente",
+            ocupada: tela === "autor-historia-ocupada" ? "Ana" : null,
+            ...(tela === "autor-historia-escrevendo"
+              ? {
+                  estado: "escrevendo" as const,
+                  titulo: null,
+                  ano: null,
+                  paragrafos: [],
+                }
+              : {}),
+          }}
+          modo={tela === "autor-complementar" ? "complementar" : "ler"}
+          corrigindoInicial={
+            tela === "autor-historia-corrigir" ? "p2" : undefined
+          }
+          corrigir={CORRIGIR_FALSO}
+          acoes={ACOES_AUTOR_FALSAS}
+          subir={SUBIR_FALSO}
+        />
+      );
     case "compartilhar":
     case "compartilhar-livros":
     case "compartilhar-erro":

@@ -37,6 +37,12 @@ const TELAS = {
   "autor-inicio-vazio": "/styleguide/autor-inicio-vazio",
   "autor-gravar": "/styleguide/autor-gravar",
   "autor-invalido": "/styleguide/autor-invalido",
+  "autor-historias": "/styleguide/autor-historias",
+  "autor-historias-vazia": "/styleguide/autor-historias-vazia",
+  "autor-historia": "/styleguide/autor-historia",
+  "autor-historia-corrigir": "/styleguide/autor-historia-corrigir",
+  "autor-historia-pendente": "/styleguide/autor-historia-pendente",
+  "autor-complementar": "/styleguide/autor-complementar",
   compartilhar: "/styleguide/compartilhar",
   "compartilhar-livros": "/styleguide/compartilhar-livros",
   "nova-enquete": "/styleguide/nova-enquete",
@@ -162,12 +168,16 @@ const PERGUNTA_DO_AUTOR = new Set(["autor-inicio", "autor-gravar"]);
 
 // Telas com a folha inferior aberta: é um diálogo de verdade, que pode flutuar (regra heavy-shadow).
 const COM_FOLHA_ABERTA = new Set([
+  "autor-historia-corrigir",
   "editor-grupo",
   "editor-amostra",
   "editor-amostra-preparando",
   "editor-amostra-falhou",
   "editor-ajustar-foto",
 ]);
+
+// A folha de correção do autor é um diálogo modal: cobre o título da história de propósito.
+const FOLHA_COBRE_TITULO = new Set(["autor-historia-corrigir"]);
 
 const escolhidas = process.argv.slice(2).filter((a) => a in TELAS);
 let falhou = false;
@@ -184,7 +194,9 @@ for (const nome of escolhidas.length ? escolhidas : Object.keys(TELAS)) {
       PERGUNTA_DO_AUTOR.has(nome)
         ? "palette-cream,headline-lines"
         : COM_FOLHA_ABERTA.has(nome)
-          ? "palette-cream,heavy-shadow"
+          ? FOLHA_COBRE_TITULO.has(nome)
+            ? "palette-cream,heavy-shadow,covered-text"
+            : "palette-cream,heavy-shadow"
           : "palette-cream",
       "--out",
       `.taste-skill/inspect/${nome}`,

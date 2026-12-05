@@ -94,10 +94,36 @@ describe("dono e privilégios de porta_autor (T29)", () => {
     );
     expect(r.rows).toEqual([
       { nome: "privado.acesso_do_autor", dono: "porta_autor" },
+      // P91 a P93: auxiliares de dono postgres que não recebem o token (abaixo).
+      { nome: "privado.autor_pode_complementar", dono: "postgres" },
+      { nome: "privado.autor_situacao", dono: "postgres" },
+      { nome: "privado.autor_texto", dono: "postgres" },
       { nome: "public.autor_consentir", dono: "porta_autor" },
+      { nome: "public.autor_corrigir_paragrafo", dono: "porta_autor" },
+      { nome: "public.autor_historia", dono: "porta_autor" },
+      { nome: "public.autor_historias", dono: "porta_autor" },
       { nome: "public.autor_pagina", dono: "porta_autor" },
       { nome: "public.autor_preparar_gravacao", dono: "porta_autor" },
       { nome: "public.servico_caminho_gravacao_autor", dono: "porta_autor" },
+    ]);
+  });
+
+  it("os auxiliares de dono postgres só são executados por porta_autor", async () => {
+    const r = await db.query<{ nome: string; quem: string[] }>(
+      `select p.proname as nome, array_remove(array[
+         case when has_function_privilege('anon', p.oid, 'execute') then 'anon' end,
+         case when has_function_privilege('authenticated', p.oid, 'execute') then 'authenticated' end,
+         case when has_function_privilege('service_role', p.oid, 'execute') then 'service_role' end,
+         case when has_function_privilege('porta_autor', p.oid, 'execute') then 'porta_autor' end
+       ], null) as quem
+       from pg_proc p where p.pronamespace = 'privado'::regnamespace
+         and p.proname in ('autor_texto', 'autor_situacao', 'autor_pode_complementar')
+       order by 1`,
+    );
+    expect(r.rows).toEqual([
+      { nome: "autor_pode_complementar", quem: ["porta_autor"] },
+      { nome: "autor_situacao", quem: ["porta_autor"] },
+      { nome: "autor_texto", quem: ["porta_autor"] },
     ]);
   });
 
@@ -137,6 +163,7 @@ describe("dono e privilégios de porta_autor (T29)", () => {
         ].map((c) => `books.${c}:UPDATE`),
         ...["id", "book_id", "caminho"].map((c) => `photos.${c}:SELECT`),
         ...[
+          "banco_id",
           "id",
           "book_id",
           "tipo",
@@ -160,6 +187,7 @@ describe("dono e privilégios de porta_autor (T29)", () => {
           "duracao_s",
           "author_access_id",
           "criado_por",
+          "para_historia",
         ].map((c) => `recordings.${c}:INSERT`),
         ...[
           "id",
@@ -170,7 +198,31 @@ describe("dono e privilégios de porta_autor (T29)", () => {
           "tamanho_bytes",
           "criado_em",
           "author_access_id",
+          "para_historia",
         ].map((c) => `recordings.${c}:SELECT`),
+        // P91 e P92: lê as histórias do livro do token e corrige o texto (nada mais).
+        ...[
+          "id",
+          "book_id",
+          "titulo",
+          "ano",
+          "estado",
+          "texto",
+          "texto_marcacoes",
+          "texto_rev",
+          "arquivada_em",
+          "criado_em",
+        ].map((c) => `stories.${c}:SELECT`),
+        ...[
+          "texto",
+          "texto_marcacoes",
+          "texto_rev",
+          "texto_por",
+          "texto_origem",
+          "texto_em",
+          "revisada_em",
+          "revisada_por",
+        ].map((c) => `stories.${c}:UPDATE`),
       ].sort(),
     );
   });

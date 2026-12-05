@@ -35,11 +35,19 @@ test("primeira abertura: uma frase, o consentimento e um botão", async ({
   ).toBeVisible();
 });
 
-test("início: perguntas enviadas com quem pediu; vazio tem uma frase", async ({
+test("início: enviadas no topo com quem pediu; o resto em tópicos; vazio tem uma frase", async ({
   page,
 }) => {
   await page.goto("/styleguide/autor-inicio");
+  await expect(
+    page.getByRole("heading", { name: "Para você agora" }),
+  ).toBeVisible();
   await expect(page.getByText("Ana pediu")).toBeVisible();
+  // P90: a lista inteira em tópicos; com mais de 8, fechados.
+  await expect(
+    page.getByRole("link", { name: /Minhas histórias \(3\)/ }),
+  ).toHaveAttribute("href", /\/a\/v1_.+\/historias$/);
+  await page.getByRole("button", { name: /^Escola/ }).click();
   await expect(
     page.getByRole("link", { name: /primeira escola/ }),
   ).toHaveAttribute("href", /\/a\/v1_.+\/gravar\/[0-9a-f-]{36}$/);
@@ -60,6 +68,79 @@ test("responde a uma pergunta: grava, ouve e envia", async ({ page }) => {
   });
   await expect(
     page.getByRole("link", { name: "Voltar ao início" }),
+  ).toBeVisible();
+});
+
+test("minhas histórias: pronta abre; escrevendo não; vazia tem uma frase e um botão", async ({
+  page,
+}) => {
+  await page.goto("/styleguide/autor-historias");
+  await expect(page.getByText("Escrevendo…")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /A enchente de 1979/ }),
+  ).toHaveAttribute("href", /\/a\/v1_.+\/historias\/[0-9a-f-]{36}$/);
+  await page.goto("/styleguide/autor-historias-vazia");
+  await expect(
+    page.getByText("Suas histórias aparecem aqui depois que você gravar."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Gravar uma história" }),
+  ).toHaveAttribute("href", /\/gravar$/);
+});
+
+test("corrigir: toca no parágrafo, corrige e salva", async ({ page }) => {
+  await page.goto("/styleguide/autor-historia");
+  await expect(
+    page.getByRole("heading", { name: "A enchente de 1979" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /compadre Tião/ }).click();
+  const folha = page.getByRole("dialog", { name: "Corrigir" });
+  await folha
+    .getByRole("textbox")
+    .fill("A gente dormiu na casa do compadre Sebastião.");
+  await folha.getByRole("button", { name: "Salvar" }).click();
+  await expect(folha).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: /compadre Sebastião/ }),
+  ).toBeVisible();
+  await expect(page.getByText(/Correção salva/)).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Complementar esta história" }),
+  ).toHaveAttribute("href", /\/historias\/[0-9a-f-]{36}\/complementar$/);
+});
+
+test("folha de correção aberta e complemento pendente", async ({ page }) => {
+  await page.goto("/styleguide/autor-historia-corrigir");
+  await expect(page.getByRole("dialog", { name: "Corrigir" })).toBeVisible();
+  await page.goto("/styleguide/autor-historia-pendente");
+  await expect(
+    page.getByText("Seu complemento está com a família para conferir."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Complementar esta história" }),
+  ).toHaveCount(0);
+  await page.goto("/styleguide/autor-historia-ocupada");
+  await expect(page.getByText(/Ana está mexendo nesta história/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /compadre Tião/ })).toHaveCount(
+    0,
+  );
+});
+
+test("complementar: grava e envia para a família conferir", async ({
+  page,
+}) => {
+  await page.goto("/styleguide/autor-complementar");
+  await expect(
+    page.getByRole("heading", { name: /Complementar: A enchente/ }),
+  ).toBeVisible();
+  await gravarPor(page, 2000);
+  await page.getByRole("button", { name: "Concluir" }).click();
+  await page.getByRole("button", { name: "Enviar" }).click();
+  await expect(page.getByText("Pronto. A gravação chegou.")).toBeVisible({
+    timeout: 10_000,
+  });
+  await expect(
+    page.getByRole("link", { name: "Voltar à história" }),
   ).toBeVisible();
 });
 

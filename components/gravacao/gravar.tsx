@@ -36,7 +36,10 @@ const mesmoDestino = (a: DestinoGravacao, b: DestinoGravacao) =>
     ? a.livroId === b.livroId
     : a.tipo === "historia" && b.tipo === "historia"
       ? a.historiaId === b.historiaId
-      : a.tipo === "autor" && b.tipo === "autor" && a.token === b.token;
+      : a.tipo === "autor" &&
+        b.tipo === "autor" &&
+        a.token === b.token &&
+        (a.historiaId ?? null) === (b.historiaId ?? null);
 
 /** Partes da mesma conversa andam juntas. */
 function agrupar(lista: GravacaoLocal[]) {
@@ -113,6 +116,13 @@ export function Gravar({
           setAviso({
             ok: false,
             texto: "Este link foi trocado. Sua gravação está guardada aqui.",
+          });
+          return false;
+        }
+        if (r.fim === "recusada") {
+          setAviso({
+            ok: false,
+            texto: r.mensagem ?? "Não deu certo agora. Tente de novo.",
           });
           return false;
         }

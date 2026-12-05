@@ -229,7 +229,7 @@ begin
   if v_livro is null then raise exception 'link_invalido'; end if;
   -- Sem caracteres de controle nem de direção do texto; forma NFC.
   v_texto := btrim(regexp_replace(normalize(coalesce(p_texto, ''), NFC),
-    '[\x01-\x08\x0B\x0C\x0E-\x1F\x7F​-‏‪-‮⁦-⁩﻿]', '', 'g'));
+    '[\x01-\x08\x0B\x0C\x0E-\x1F\x7F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]', '', 'g'));
   if p_story is null or p_rev is null or p_paragrafo is null or p_paragrafo !~ '^[a-z0-9-]{1,40}$'
      or char_length(v_texto) not between 1 and privado.max_letras_paragrafo() then
     raise exception 'dados_invalidos';
