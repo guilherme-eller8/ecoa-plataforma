@@ -9,8 +9,10 @@ import { after } from "next/server";
 import { z } from "zod";
 import {
   esquemaPreparoDoAutor,
+  type CorrigirParagrafo,
   type GravacaoParaPreparar,
 } from "@/lib/autor/tipos";
+import { MAX_LETRAS_PARAGRAFO } from "@/lib/config";
 import { provaDoConsentimento } from "@/lib/autor/consentimento";
 import { fraseDoErro } from "@/lib/erros-banco";
 import { registrarEvento } from "@/lib/eventos";
@@ -36,6 +38,11 @@ const CODIGOS: Record<string, CodigoEnvio> = {
   link_invalido: "link_invalido",
   gravacao_expirada: "expirada",
   limite_gravacoes: "limite",
+  // Complemento (P93): a gravação fica guardada e a tela mostra a frase de cada um.
+  sem_consentimento_ia: "recusada",
+  complemento_pendente: "recusada",
+  complemento_longo: "recusada",
+  historia_indisponivel: "recusada",
 };
 
 function falhaDoBanco(error: { message?: string } | null) {
@@ -56,7 +63,7 @@ async function gravacaoDoToken(token: string, id: string) {
   const { data: r } = await admin
     .from("recordings")
     .select(
-      "id, book_id, caminho, content_type, tamanho_bytes, upload, criado_em, author_access_id, prompt_id, origem, lote_id, processado_em",
+      "id, book_id, caminho, content_type, tamanho_bytes, upload, criado_em, author_access_id, prompt_id, origem, lote_id, processado_em, para_historia",
     )
     .eq("id", id)
     .not("author_access_id", "is", null)
@@ -120,6 +127,7 @@ export async function consentir(token: string) {
 const esquemaGravacao = z.object({
   id: z.uuid(),
   promptId: z.uuid().nullable(),
+  paraHistoria: z.uuid().nullable().optional(),
   ext: z.enum(["webm", "m4a"]),
   tamanho: z.number().int().min(1),
   duracaoS: z.number().min(0),
@@ -141,6 +149,7 @@ export async function prepararGravacao(
       p_ext: v.data.ext,
       p_tamanho_bytes: v.data.tamanho,
       p_duracao_s: Math.max(1, Math.round(v.data.duracaoS)),
+      p_para_historia: v.data.paraHistoria ?? null,
     },
   );
   if (error) return falhaDoBanco(error);
@@ -224,18 +233,95 @@ export async function confirmarGravacao(
   );
   if (error || !ok) return DE_NOVO;
   after(() =>
-    registrarEvento({
-      quem: null,
-      papel: "autor",
-      acao: "gravou",
-      livro: r.book_id,
-      detalhes: {
-        recording: r.id,
-        origem: r.origem,
-        com_pergunta: Boolean(r.prompt_id),
-      },
-    }),
+    registrarEvento(
+      r.para_historia
+        ? {
+            quem: null,
+            papel: "autor",
+            acao: "autor_complementou",
+            livro: r.book_id,
+            detalhes: { story: r.para_historia, recording: r.id },
+          }
+        : {
+            quem: null,
+            papel: "autor",
+            acao: "gravou",
+            livro: r.book_id,
+            detalhes: {
+              recording: r.id,
+              origem: r.origem,
+              com_pergunta: Boolean(r.prompt_id),
+            },
+          },
+    ),
   );
   after(() => dispararSeRecebida(r));
   return { ok: true };
+}
+
+const esquemaCorrecao = z.object({
+  historiaId: z.uuid(),
+  rev: z.number().int().min(0),
+  paragrafoId: z.string().regex(/^[a-z0-9-]{1,40}$/),
+  texto: z.string().trim().min(1).max(MAX_LETRAS_PARAGRAFO),
+});
+
+/**
+ * Correção de um parágrafo pelo autor (P92). O banco limpa o texto, confere o sim, a trava da
+ * família, o rev e os tetos, guarda a versão com origem 'autor' e tira a marca de pronta.
+ */
+export async function corrigirParagrafo(
+  token: string,
+  c: Parameters<CorrigirParagrafo>[0],
+): ReturnType<CorrigirParagrafo> {
+  if (!tokenValido.safeParse(token).success)
+    return { ok: false, mensagem: LINK_INVALIDO.mensagem };
+  const v = esquemaCorrecao.safeParse(c);
+  if (!v.success)
+    return {
+      ok: false,
+      mensagem: v.error.issues.some((i) => i.code === "too_small")
+        ? "Escreva o texto do parágrafo."
+        : v.error.issues.some((i) => i.code === "too_big")
+          ? "O texto ficou grande demais. Divida em partes menores."
+          : DE_NOVO.mensagem,
+    };
+  const { data, error } = await clienteAnonimo().rpc(
+    "autor_corrigir_paragrafo",
+    {
+      p_token: token,
+      p_story: v.data.historiaId,
+      p_rev: v.data.rev,
+      p_paragrafo: v.data.paragrafoId,
+      p_texto: v.data.texto,
+    },
+  );
+  if (error) {
+    if (error.message?.trim() === "link_invalido")
+      return { ok: false, mensagem: LINK_INVALIDO.mensagem };
+    if (error.message?.trim() === "texto_desatualizado")
+      return {
+        ok: false,
+        mensagem: "O texto mudou enquanto você corrigia. Abra de novo.",
+      };
+    return { ok: false, mensagem: fraseDoErro(error) };
+  }
+  if (typeof data !== "number")
+    return { ok: false, mensagem: DE_NOVO.mensagem };
+  after(async () => {
+    const { data: s } = await clienteAdmin()
+      .from("stories")
+      .select("book_id")
+      .eq("id", v.data.historiaId)
+      .maybeSingle();
+    if (s)
+      await registrarEvento({
+        quem: null,
+        papel: "autor",
+        acao: "autor_corrigiu",
+        livro: s.book_id,
+        detalhes: { story: v.data.historiaId },
+      });
+  });
+  return { ok: true, rev: data };
 }

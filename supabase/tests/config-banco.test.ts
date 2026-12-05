@@ -38,6 +38,13 @@ describe("lib/config.ts x banco", () => {
     ["max_audio_bytes", config.MAX_AUDIO_MB * 1024 * 1024],
     ["max_gravacao_s", config.MAX_GRAVACAO_MIN * 60],
     ["max_gravacoes_autor_por_dia", config.MAX_GRAVACOES_AUTOR_DIA],
+    ["max_correcoes_autor_livro_dia", config.MAX_CORRECOES_AUTOR_LIVRO_DIA],
+    [
+      "max_correcoes_autor_historia_dia",
+      config.MAX_CORRECOES_AUTOR_HISTORIA_DIA,
+    ],
+    ["max_complementos_autor_dia", config.MAX_COMPLEMENTOS_AUTOR_DIA],
+    ["carencia_trava_s", config.CARENCIA_TRAVA_AUTOR_S],
     ["max_bytes_autor_por_dia", config.MAX_MB_AUTOR_DIA * 1024 * 1024],
     ["max_historia_s", config.MAX_HISTORIA_MIN * 60],
     ["max_minutos_ia_por_dia", config.MAX_MINUTOS_IA_DIA],

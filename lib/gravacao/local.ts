@@ -7,7 +7,8 @@ export type EstadoGravacao =
 
 export type DestinoGravacao =
   | { tipo: "livro"; livroId: string }
-  | { tipo: "autor"; token: string }
+  // P93: com historiaId, é o complemento do autor para aquela história (volta para ela).
+  | { tipo: "autor"; token: string; historiaId?: string }
   // Prompt 9: "Gravar mais sobre isso". A gravação guardada leva a história: recuperada depois,
   // ela volta para a mesma história, nunca vira uma nova.
   | { tipo: "historia"; livroId: string; historiaId: string };

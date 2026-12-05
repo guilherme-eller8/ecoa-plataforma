@@ -395,8 +395,12 @@ describe("isolamento", () => {
 
   it("o token do autor não alcança nenhuma tabela nem função nova", async () => {
     await como(db, "porta_autor", {}, async (tx) => {
+      // stories: a porta do autor lê o próprio livro (P91); sem livro fixado, nada.
+      expect(await tenta(tx, `select 1 from public.stories`)).toEqual({
+        linhas: 0,
+        afetadas: 0,
+      });
       for (const tabela of [
-        "stories",
         "story_recordings",
         "transcripts",
         "story_versions",

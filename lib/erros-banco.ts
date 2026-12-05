@@ -120,6 +120,17 @@ export const FRASES_DOS_CODIGOS = {
     "Este pedido fecha sozinho quando a exclusão termina.",
   pedido_ja_respondido: "Este pedido já foi respondido. Atualize a tela.",
   pedido_inexistente: "Este pedido não existe. Atualize a tela.",
+  // Link do autor: histórias, correção e complemento (P91 a P93).
+  historia_indisponivel: "Esta história não está disponível agora.",
+  historia_ocupada:
+    "Alguém da família está mexendo nesta história agora. Tente daqui a pouco.",
+  limite_correcoes: "Muitas correções hoje. Tente amanhã.",
+  texto_grande: "O texto ficou grande demais. Divida em partes menores.",
+  sem_consentimento_ia:
+    "A família ainda precisa liberar a escrita. Peça a quem faz o seu livro.",
+  complemento_pendente: "Seu complemento está com a família para conferir.",
+  complemento_longo:
+    "Esta história já está bem longa. Conte numa história nova.",
 } as const;
 
 export type CodigoBanco = keyof typeof FRASES_DOS_CODIGOS;

@@ -842,6 +842,19 @@ export function TelaEditor({
         </button>
       ) : null}
 
+      {/* P93: complementar não usa a trava (acrescentar_audio não a confere). */}
+      {ia && !aberta ? (
+        <Botao
+          variante="secundario"
+          larguraTotal
+          icone={<IconeMicrofone tamanho={20} />}
+          onClick={() => setFolha("acrescentar")}
+          className="md:w-auto md:self-start"
+        >
+          Complementar história
+        </Botao>
+      ) : null}
+
       {aberta ? null : historia.texto.lacunas.length ? (
         <section className="rounded-cartao bg-papel flex flex-col gap-3 p-5">
           <h2 className="text-ui-17 text-tinta font-medium">
@@ -933,16 +946,6 @@ export function TelaEditor({
           <span>O que foi falado</span>
           {duracao ? <span className="num">· {minutos(duracao)}</span> : null}
         </h2>
-        {ia && editando ? (
-          <button
-            type="button"
-            onClick={() => setFolha("acrescentar")}
-            className="text-ui-15 text-floresta inline-flex min-h-11 items-center gap-2 font-medium underline-offset-4 hover:underline"
-          >
-            <IconeMicrofone tamanho={18} />
-            Acrescentar áudio
-          </button>
-        ) : null}
       </div>
       <Transcricao
         segmentos={historia.segmentos}

@@ -3,10 +3,12 @@
 // secreta: este teste lê o código e reprova qualquer tabela da família citada ali.
 // Limite: não pega um nome de tabela montado em variável. As duas camadas do banco (sem grant
 // e política restritiva) continuam sendo a defesa principal.
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
 import { BUCKETS_DA_FAMILIA, TABELAS_DA_FAMILIA } from "@/lib/familia/tabelas";
+import { proxy } from "@/proxy";
 
 const RAIZ = path.resolve(__dirname, "../..");
 
@@ -55,6 +57,8 @@ describe("rotas do autor x tabelas da família", () => {
   it("lê as rotas e os módulos que elas importam", () => {
     expect(lidos.some((f) => f.startsWith("app/a/"))).toBe(true);
     expect(lidos).toContain("lib/autor/pagina.ts");
+    expect(lidos).toContain("lib/autor/historias.ts");
+    expect(lidos).toContain("app/a/[token]/historias/page.tsx");
   });
 
   it.each(lidos)("%s não cita nenhuma tabela da família", (f) => {
@@ -88,5 +92,37 @@ describe("rotas do autor x tabelas da família", () => {
     expect(
       nomesUsados(`await admin.from("family_messages").select("*")`),
     ).toEqual(["family_messages"]);
+  });
+});
+
+// P91 a P93: Minhas histórias, uma história e complementar, sob /a/, sem sessão nem cache.
+describe("rotas novas do autor no proxy", () => {
+  const token = "v1_tokenDoAutorAAAAAAAAAA";
+  const id = "00000000-0000-4000-8000-000000000702";
+
+  it.each([
+    ["app/a/[token]/historias/page.tsx"],
+    ["app/a/[token]/historias/[historiaId]/page.tsx"],
+    ["app/a/[token]/historias/[historiaId]/complementar/page.tsx"],
+  ])("%s existe", (f) => {
+    expect(existsSync(path.join(RAIZ, f))).toBe(true);
+  });
+
+  it.each([
+    [`/a/${token}`],
+    [`/a/${token}/historias`],
+    [`/a/${token}/historias/${id}`],
+    [`/a/${token}/historias/${id}/complementar`],
+  ])("%s: sem sessão, sem cache, sem índice nem Referer", async (caminho) => {
+    const r = await proxy(
+      new NextRequest(`https://app.ecoa-memorias.com.br${caminho}`, {
+        headers: { cookie: "sb-x-auth-token=qualquer" },
+      }),
+    );
+    expect(r.status).toBe(200);
+    expect(r.headers.get("set-cookie")).toBeNull();
+    expect(r.headers.get("cache-control")).toMatch(/no-store/);
+    expect(r.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(r.headers.get("x-robots-tag")).toMatch(/noindex/);
   });
 });

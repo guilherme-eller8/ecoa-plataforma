@@ -134,6 +134,12 @@ export const MAX_GRAVACOES_AUTOR_DIA = 30; // espelhado, por livro, pelo link do
 export const MAX_MB_AUTOR_DIA = 300; // espelhado, por livro, pelo link do autor (T29)
 export const MAX_ENVIOS_ABERTOS_AUTOR = 5; // espelhado no SQL de autor_preparar_gravacao
 export const CONSENTIMENTO_AUTOR_VERSAO = 3; // espelhado no banco; v3 cita IA fora do Brasil e desistir (P88). Mudou a frase? Suba e veja lib/autor/consentimento.ts
+// Link do autor: histórias, correção e complemento (P91 a P93), espelhados no banco.
+export const MAX_CORRECOES_AUTOR_LIVRO_DIA = 100; // correções de parágrafo pelo link, por livro, em 24 h
+export const MAX_CORRECOES_AUTOR_HISTORIA_DIA = 20; // idem, por história
+export const MAX_COMPLEMENTOS_AUTOR_DIA = 3; // complementos de história pelo link, por livro, em 24 h
+export const CARENCIA_TRAVA_AUTOR_S = 180; // trava da família vencida há menos disso ainda segura o autor
+export const AUTOR_RELER_HISTORIAS_S = 8; // Minhas histórias relê enquanto alguma está escrevendo
 export const MAX_ARQUIVOS_LOTE = 30; // por upload em lote
 
 // ── Áudios recebidos (prompt 5A) ─────────────────────────────────────────

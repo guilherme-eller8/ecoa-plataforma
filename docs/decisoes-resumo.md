@@ -42,7 +42,7 @@ Decisão nova aprovada: entra no fim da tabela em `docs/decisoes.md` **e** ganha
 - **P34** Prompt 5A: o responsável sobe áudios já gravados, guardados sem IA.
 - **P35** Enquete por fase da vida, até 2 votos por fase, revisada antes de abrir e de votar.
 - **P36** `stories` e `story_recordings` nasceram no prompt 6, não no 5.
-- **P37** O autor vê só as perguntas enviadas a ele (`enviada`).
+- ~~**P37**~~ → P90 (o autor via só as perguntas enviadas a ele).
 - **P38** Gravação interrompida reaparece com 1 botão *Enviar*; não sobe sozinha.
 - **P39** Modo conversa sem teto: partes de 30 min ligadas por `lote_id`; autor com teto de 30 min.
 - ~~**P40**~~ → P43 e P44 (só avulsas de até 30 min viravam história no prompt 6).
@@ -60,7 +60,7 @@ Decisão nova aprovada: entra no fim da tabela em `docs/decisoes.md` **e** ganha
 - **P52** Editar continua livre enquanto a IA trabalha; mudança sobre parágrafo mexido não pode ser aceita.
 - **P53** Áudio acrescentado: 1 de até 30 min por vez; história com até 60 min e 10 áudios.
 - **P54** Até 40 pedidos de IA por livro em 24 h; tamanho pedido ao soltar o controle.
-- **P55** Telas do autor do prompt 10 esperam o sinal (autor gravar sozinho em 7 dias); sem sinal até 17/11, saem da onda 1.
+- **P55** Telas do autor do prompt 10 esperam o sinal (autor gravar sozinho em 7 dias); sem sinal até 17/11, saem da onda 1. Substituída em parte por P91.
 - **P56** Página de amostra só de história pronta; texto até onde couber em parágrafos inteiros; PDF só com a voz pronta.
 - **P57** Player do QR mínimo (título, ano, *Ouvir*); métrica = *Ouvir* tocado, 1 por código, rede e hora.
 - **P58** Só o responsável desliga e religa um QR; voltar para rascunho não desliga.
@@ -95,6 +95,10 @@ Decisão nova aprovada: entra no fim da tabela em `docs/decisoes.md` **e** ganha
 - **P88** Modo conversa e Gravar mais pedem o sim do próprio autor ("Passe o celular"), texto v3 igual ao do link; áudio enviado segue P41; revogar = parar e pedido de exclusão; mensagem com a declaração pela criança.
 - **P89** Política v2 (S6): controlador pessoa física com nome, CPF e endereço de variáveis de produção (fora do repo); `privacidade@`; base por finalidade; transferência pelo art. 33 VIII/IX; sem revisão jurídica, risco aceito, revisão até 31/01/2027 ou 50ª venda.
 - **P87** Exclusão por pedido: responsável pede (ou admin registra), 7 dias de carência, membros avisados, só o admin executa; QR passa a dizer "removida"; fica o pagamento.
+- **P90** (substitui P37) O link do autor mostra toda a lista *Para perguntar*, em tópicos por fase; enviadas no topo; quem sugeriu só na enviada.
+- **P91** (substitui P55 em parte) *Minhas histórias* no link do autor: título, ano e texto da pronta; "Escrevendo…" relê a cada 8 s; critério de morte em 14 dias.
+- **P92** O autor corrige um parágrafo direto: versão `autor`, parágrafo travado, sai a marca de pronta; espera a trava da família; 20 por história e 100 por livro em 24 h.
+- **P93** Complemento do autor (até 30 min) vira proposta que a família aceita; editor ganha *Complementar história*; `integrar` aceita correção de fato.
 
 ## Técnicas
 

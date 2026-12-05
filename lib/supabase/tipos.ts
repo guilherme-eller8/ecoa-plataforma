@@ -5,7 +5,8 @@
 // - servico_caminho_audio_causo: devolve null quando o causo não aceita upload.
 // - familia_pagina, familia_votar, familia_enviar_causo: retorno tipado em lib/familia/tipos.ts.
 // - autor_preparar_gravacao: p_prompt (história livre); servico_caminho_gravacao_autor devolve null.
-// - autor_pagina, autor_preparar_gravacao: retorno tipado em lib/autor/tipos.ts.
+// - autor_pagina, autor_preparar_gravacao, autor_historias, autor_historia: retorno tipado em
+//   lib/autor/tipos.ts.
 // - servico_iniciar_historia: historia, estado e motivo (um ou outro é null).
 // - servico_qr_audio_pronto: anterior é null quando não havia recorte; servico_ouvir_qr e
 //   servico_qr_trechos: retorno tipado em lib/qr/tipos.ts.
@@ -1794,12 +1795,28 @@ export type Database = {
           respondido_em: string | null;
         }[];
       };
+      autor_corrigir_paragrafo: {
+        Args: {
+          p_paragrafo: string;
+          p_rev: number;
+          p_story: string;
+          p_texto: string;
+          p_token: string;
+        };
+        Returns: number;
+      };
+      autor_historia: {
+        Args: { p_story: string; p_token: string };
+        Returns: Json;
+      };
+      autor_historias: { Args: { p_token: string }; Returns: Json };
       autor_pagina: { Args: { p_token: string }; Returns: Json };
       autor_preparar_gravacao: {
         Args: {
           p_duracao_s: number;
           p_ext: string;
           p_id: string;
+          p_para_historia?: string | null;
           p_prompt: string | null;
           p_tamanho_bytes: number;
           p_token: string;

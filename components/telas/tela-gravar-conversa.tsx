@@ -5,15 +5,16 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { PasseOCelular } from "@/components/autor/passe-o-celular";
+import { TopicoDePerguntas } from "@/components/autor/topico-de-perguntas";
 import { Gravar } from "@/components/gravacao/gravar";
 import { PorNaTelaInicial } from "@/components/pwa/por-na-tela-inicial";
 import { classesDoBotao } from "@/components/ui/botao";
 import { DicaPrimeiraVez } from "@/components/ui/dica";
-import { IconeChevron, IconeMicrofone } from "@/components/ui/icones";
+import { IconeMicrofone } from "@/components/ui/icones";
 import { enviarPorTus } from "@/lib/audios/tus";
 import type { AdaptadorEnvio, SubirBlob } from "@/lib/gravacao/envio";
 import { armazemIndexedDb, type Armazem } from "@/lib/gravacao/local";
-import { topicosDaConversa, type Topico } from "@/lib/perguntas/topicos";
+import { topicosDaConversa } from "@/lib/perguntas/topicos";
 import type {
   AcoesAudios,
   AcoesConsentimentoAutor,
@@ -72,45 +73,6 @@ function ListaDePerguntas({
       </button>
     </li>
   ));
-}
-
-// Um tópico (fase da vida): o nome abre e fecha; com a lista curta, todos vêm abertos.
-function TopicoDePerguntas({
-  topico,
-  aoEscolher,
-}: {
-  topico: Topico;
-  aoEscolher: (id: string) => void;
-}) {
-  const [aberto, setAberto] = useState(topico.abertoDeInicio);
-  const id = `topico-${topico.categoria.id}`;
-  return (
-    <section aria-labelledby={id}>
-      <h2 id={id}>
-        <button
-          type="button"
-          aria-expanded={aberto}
-          aria-controls={`${id}-lista`}
-          onClick={() => setAberto((a) => !a)}
-          className="rounded-cartao bg-polen-2 text-ui-17 text-tinta hover:bg-linha min-h-alvo flex w-full items-center gap-3 px-5 py-3 text-left font-medium"
-        >
-          <span className="flex-1">{topico.categoria.nome}</span>
-          <span className="num text-ui-15 text-tinta-2 font-normal">
-            {topico.itens.length}
-            <span className="sr-only"> perguntas</span>
-          </span>
-          <IconeChevron
-            className={`text-tinta-2 shrink-0 transition-transform ${aberto ? "rotate-180" : ""}`}
-          />
-        </button>
-      </h2>
-      {aberto ? (
-        <ul id={`${id}-lista`} className="flex flex-col gap-3 pt-3 pb-2">
-          <ListaDePerguntas perguntas={topico.itens} aoEscolher={aoEscolher} />
-        </ul>
-      ) : null}
-    </section>
-  );
 }
 
 export function TelaGravarConversa({
@@ -210,9 +172,16 @@ export function TelaGravarConversa({
               {topicos.map((t) => (
                 <TopicoDePerguntas
                   key={t.categoria.id}
-                  topico={t}
-                  aoEscolher={setEscolha}
-                />
+                  id={t.categoria.id}
+                  nome={t.categoria.nome}
+                  quantidade={t.itens.length}
+                  abertoDeInicio={t.abertoDeInicio}
+                >
+                  <ListaDePerguntas
+                    perguntas={t.itens}
+                    aoEscolher={setEscolha}
+                  />
+                </TopicoDePerguntas>
               ))}
             </div>
           ) : null}

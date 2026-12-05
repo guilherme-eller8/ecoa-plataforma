@@ -1,13 +1,11 @@
 # Link do autor: todas as perguntas da lista, histórias, correção e complemento
 
-Pedido do Guilherme em 05/12/2026, a partir do que **Luciano, um autor real**, disse depois de usar o link. Toca P37 e P55 (substitui as duas em parte) e mexe em RLS e no link sem login, então passou pelo EGM com 2 revisores (T28), cujos achados estão na seção 10. **Revisado, aguardando aprovação.**
+Pedido do Guilherme em 05/12/2026, a partir do que **Luciano, um autor real**, disse depois de usar o link. Toca P37 e P55 (substitui as duas em parte) e mexe em RLS e no link sem login, então passou pelo EGM com 2 revisores (T28), cujos achados estão na seção 10. **Aprovado pelo Guilherme em 05/12/2026, com sim para as 3 perguntas da seção 9; construído em 05/12/2026.**
 
-SQL completo e testado em PGlite com as migrations reais (19 testes, inclusive a reversão):
-- subida: `docs/designs/autor-historias/subida.sql`;
-- reversão: `docs/designs/autor-historias/descida.sql`;
+SQL completo e testado em PGlite com as migrations reais (22 testes, inclusive a corrida com a família e a reversão):
+- subida: `supabase/migrations/20261209120000_autor_historias.sql`;
+- reversão: `supabase/reversao/20261209120000_autor_historias.down.sql`;
 - testes: `supabase/tests/autor-historias.test.ts`.
-
-Aprovado, a subida vira `supabase/migrations/20261209120000_autor_historias.sql` e a reversão `supabase/reversao/20261209120000_autor_historias.down.sql`.
 
 ## 1. Problema e evidência
 

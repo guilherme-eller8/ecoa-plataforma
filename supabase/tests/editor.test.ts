@@ -476,7 +476,9 @@ describe("autor e plano vencido", () => {
     const r = await db.query<{ algum: boolean }>(
       `select has_table_privilege('porta_autor', 'public.story_photos', 'select, insert, update, delete')
            or has_table_privilege('porta_autor', 'public.edit_locks', 'select, insert, update, delete')
-           or has_column_privilege('porta_autor', 'public.stories', 'texto', 'select')
+           or has_table_privilege('porta_autor', 'public.story_versions', 'select, insert, update, delete')
+           or has_table_privilege('porta_autor', 'public.story_proposals', 'select, insert, update, delete')
+           or has_column_privilege('porta_autor', 'public.stories', 'titulo', 'update')
            or has_function_privilege('porta_autor', 'public.salvar_historia(uuid, uuid, integer, jsonb, jsonb)', 'execute') as algum`,
     );
     expect(r.rows[0].algum).toBe(false);

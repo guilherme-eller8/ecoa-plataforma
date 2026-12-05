@@ -37,6 +37,7 @@ export async function paginaDoAutor(
     nome: p.data.nome?.trim() || "",
     consentiu: p.data.consentiu,
     aberto: p.data.aberto,
+    historias: p.data.historias,
     perguntas: p.data.perguntas.map((x) => ({
       id: x.id,
       tipo: x.tipo,
@@ -46,6 +47,8 @@ export async function paginaDoAutor(
       sugestaoAudioUrl: x.sugestao_audio
         ? (audios.get(x.sugestao_audio) ?? null)
         : null,
+      enviada: x.enviada,
+      bancoId: x.banco_id,
     })),
   };
 }

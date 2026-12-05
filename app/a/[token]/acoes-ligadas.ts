@@ -1,9 +1,10 @@
 import "server-only";
-import type { AcoesAutor } from "@/lib/autor/tipos";
+import type { AcoesAutor, CorrigirParagrafo } from "@/lib/autor/tipos";
 import {
   assinarGravacao,
   confirmarGravacao,
   consentir,
+  corrigirParagrafo,
   prepararGravacao,
 } from "./acoes";
 
@@ -16,4 +17,8 @@ export function acoesDoAutor(token: string): AcoesAutor {
     assinar: assinarGravacao.bind(null, token),
     confirmar: confirmarGravacao.bind(null, token),
   };
+}
+
+export function corrigirDoAutor(token: string): CorrigirParagrafo {
+  return corrigirParagrafo.bind(null, token);
 }

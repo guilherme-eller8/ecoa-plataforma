@@ -24,9 +24,10 @@ const tokenB = "v1_tokenDoAutorDoLivroB0";
 const hash = (t: string) =>
   createHash("sha256").update(t, "utf8").digest("hex");
 
-const RASCUNHO = path.resolve(
-  __dirname,
-  "../../docs/designs/autor-historias/subida.sql",
+const RAIZ = path.resolve(__dirname, "..");
+const DESCIDA = readFileSync(
+  path.join(RAIZ, "reversao/20261209120000_autor_historias.down.sql"),
+  "utf8",
 );
 
 async function trocarLink(livro: string, usuario: string, token: string) {
@@ -115,10 +116,6 @@ const preparar = (
 
 beforeAll(async () => {
   db = await criarBanco();
-  const existe = await db.query<{ f: string | null }>(
-    `select to_regprocedure('public.autor_historias(text)')::text as f`,
-  );
-  if (!existe.rows[0].f) await db.exec(readFileSync(RASCUNHO, "utf8"));
   ana = await criarUsuario(db, "ana@exemplo.com");
   const beto = await criarUsuario(db, "beto@exemplo.com");
   livroA = await ativarPlano(db, ana, "Jair");
@@ -159,6 +156,33 @@ describe("perguntas (P90)", () => {
       "Pergunta enviada",
       "Pergunta na lista",
     ]);
+  });
+
+  it("sugestão de causo em para_enviar mostra o texto, sem nome nem áudio", async () => {
+    const c = await db.query<{ id: string }>(
+      `insert into public.causos (book_id, nome, texto, consentimento_em, consentimento_versao)
+       values ($1, 'Rita', 'A enchente de 79', now(), 1) returning id`,
+      [livroA],
+    );
+    await db.query(
+      `insert into public.prompts (book_id, tipo, texto, origem, causo_id, estado, sugestao_nome, sugestao_audio_caminho)
+       values ($1, 'causo', 'A enchente de 79', 'causo', $2, 'para_enviar', 'Rita', 'livros/x/causos/a.webm')`,
+      [livroA, c.rows[0].id],
+    );
+    const r = await anon<{
+      perguntas: {
+        texto: string;
+        enviada: boolean;
+        sugestao_nome: string | null;
+        sugestao_audio: string | null;
+      }[];
+    }>(`select public.autor_pagina($1) as r`, [tokenA]);
+    const p = r.r!.perguntas.find((x) => x.texto === "A enchente de 79");
+    expect(p).toMatchObject({
+      enviada: false,
+      sugestao_nome: null,
+      sugestao_audio: null,
+    });
   });
 
   it("grava resposta a pergunta para_enviar e ela vira respondida", async () => {
@@ -351,6 +375,82 @@ describe("corrigir (P92)", () => {
   });
 });
 
+describe("corrida com a família", () => {
+  const membro = (sql: string, args: unknown[]) =>
+    como(
+      db,
+      "authenticated",
+      { sub: ana, user_metadata: { full_name: "Ana" } },
+      (tx) => tenta(tx, sql, args),
+    );
+  const salvarFamilia = (s: string, aba: string, rev: number, texto: string) =>
+    membro(
+      `select public.salvar_historia($1, $2, $3, $4::jsonb, '[]'::jsonb)`,
+      [
+        s,
+        aba,
+        rev,
+        JSON.stringify({
+          titulo: "Da IA",
+          paragrafos: [
+            { id: "p1", texto, fontes: [1], editado: true },
+            { id: "p2", texto: "Meu pai era ferreiro.", fontes: [2] },
+          ],
+          lacunas: [],
+        }),
+      ],
+    );
+
+  it("a sessão pendente da família vira versão antes; o save velho dela é recusado", async () => {
+    const s = await historiaPronta(livroA);
+    const aba = crypto.randomUUID();
+    expect((await salvarFamilia(s, aba, 0, "Nasci em Piumhi.")).erro).toBe(
+      undefined,
+    );
+    // A aba fechou sem soltar a trava, que venceu há mais que a carência.
+    await db.query(
+      `update public.edit_locks set expira_em = now() - interval '10 minutes' where story_id = $1`,
+      [s],
+    );
+    expect(
+      (await corrigir(tokenA, s, 1, "p2", "Meu pai era sapateiro.")).r,
+    ).toBe(2);
+    const v = await db.query<{ origem: string; p1: string; p2: string }>(
+      `select origem, conteudo -> 'paragrafos' -> 0 ->> 'texto' as p1,
+              conteudo -> 'paragrafos' -> 1 ->> 'texto' as p2
+       from public.story_versions where story_id = $1 order by numero`,
+      [s],
+    );
+    // A família não perde a sessão: vira versão própria antes da do autor.
+    expect(v.rows.map((x) => x.origem)).toEqual(["ia", "responsavel", "autor"]);
+    expect(v.rows[2]).toMatchObject({
+      p1: "Nasci em Piumhi.",
+      p2: "Meu pai era sapateiro.",
+    });
+    // A aba da família ainda acha que está no rev 1: o save dela não apaga a correção.
+    expect(
+      (await salvarFamilia(s, aba, 1, "Nasci em Piuí de novo.")).erro,
+    ).toMatch(/texto_desatualizado/);
+    expect((await ler(tokenA, s)).r!.paragrafos[1].texto).toBe(
+      "Meu pai era sapateiro.",
+    );
+  });
+
+  it("a família com a trava salva; o autor no meio é recusado", async () => {
+    const s = await historiaPronta(livroA);
+    const aba = crypto.randomUUID();
+    expect((await salvarFamilia(s, aba, 0, "Nasci em Piumhi.")).erro).toBe(
+      undefined,
+    );
+    expect((await corrigir(tokenA, s, 1, "p2", "Outra coisa.")).erro).toMatch(
+      /historia_ocupada/,
+    );
+    expect((await salvarFamilia(s, aba, 1, "Nasci em Piumhi, MG.")).erro).toBe(
+      undefined,
+    );
+  });
+});
+
 describe("complementar (P93)", () => {
   it("grava presa à história pronta do livro, até 30 min, sem pergunta junto", async () => {
     const s = await historiaPronta(livroB);
@@ -419,11 +519,7 @@ describe("complementar (P93)", () => {
 describe("reversão", () => {
   it("volta ao estado anterior e mantém a política da família em recordings", async () => {
     const r = await criarBanco();
-    const existe = await r.query<{ f: string | null }>(
-      `select to_regprocedure('public.autor_historias(text)')::text as f`,
-    );
-    if (!existe.rows[0].f) await r.exec(readFileSync(RASCUNHO, "utf8"));
-    await r.exec(readFileSync(RASCUNHO.replace("subida", "descida"), "utf8"));
+    await r.exec(DESCIDA);
     const q = await r.query<{
       f6: string | null;
       f7: string | null;
