@@ -1,6 +1,6 @@
 # Link do autor: todas as perguntas da lista, histórias, correção e complemento
 
-Pedido do Guilherme em 05/12/2026, a partir do que **Luciano, um autor real**, disse depois de usar o link. Toca P37 e P55 (substitui as duas em parte) e mexe em RLS e no link sem login, então passou pelo EGM com 2 revisores (T28), cujos achados estão na seção 10. **Revisado, aguardando aprovação.**
+Pedido do Guilherme em 05/12/2026, a partir do que **Luciano, um autor real**, disse depois de usar o link. Toca P37 e P55 (substitui as duas em parte) e mexe em RLS e no link sem login, então passou pelo EGM com 2 revisores (T28), cujos achados estão na seção 10. **Aprovado pelo Guilherme em 05/12/2026, com sim para as 3 perguntas da seção 9.**
 
 SQL completo e testado em PGlite com as migrations reais (19 testes, inclusive a reversão):
 - subida: `docs/designs/autor-historias/subida.sql`;
